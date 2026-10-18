@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f2f4ef">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Echo Loop">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<title>Echo Loop</title>
+<style>
+/* Riso print, two stocks: cool paper by day, black stock by night. Three overprinted inks (cobalt, fluorescent pink,
+   sun yellow) plus a key ink. Layout: one tall printed plate with a hard-shadowed frame and sticker-style controls. */
+:root{color-scheme:light;--paper:#f2f4ef;--ink:#161922;--blue:#1246d6;--pink:#ff3d9a;--yellow:#ffd60a;--green:#00a878;--mute:#5b6070;--onyellow:#161922;--onblue:#f2f4ef;
+  --display:'Unbounded','Arial Black',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#13151c;--ink:#ecebe3;--blue:#5f8dff;--pink:#ff4fa8;--yellow:#ffd60a;--green:#17d6a3;--mute:#9a9fb2;--onyellow:#161922;--onblue:#0e1118}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;color:var(--ink);font-family:var(--mono);overflow:hidden;overscroll-behavior:none;touch-action:manipulation;background-color:var(--paper);
+  background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+:root[data-theme="dark"] body{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .92 0 0 0 0 .89 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:520px;margin:0 auto;padding:max(env(safe-area-inset-top),8px) 12px max(calc(env(safe-area-inset-bottom) - 18px),6px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 6px}
+h1{margin:0;font:800 15px/1 var(--display);letter-spacing:.01em;color:var(--ink);text-shadow:2px 2px 0 var(--pink)}
+.right{display:flex;gap:7px;align-items:center}
+.icon,.chip{border:2px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);font:600 12px var(--mono);cursor:pointer;position:relative;padding:0;box-shadow:2px 2px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.icon:active,.chip:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.icon{width:36px;height:36px}
+.icon.pill{width:auto;padding:0 11px;display:flex;align-items:center;gap:7px;font:600 12.5px var(--mono)}
+.icon svg{display:block;margin:auto}
+.icon.off::after{content:"";position:absolute;left:5px;right:5px;top:50%;height:2px;background:var(--pink);transform:rotate(-40deg);border-radius:1px}
+.icon.off{color:var(--mute)}
+.chip{width:30px;height:30px;font-size:12.5px;flex:none}
+.chip.on{background:var(--blue);color:var(--onblue);box-shadow:2px 2px 0 var(--pink)}
+.chip.done::after{content:"";position:absolute;right:-5px;top:-5px;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid var(--ink)}
+#note{min-height:38px;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;margin:0 3px 6px 0;border:2px solid transparent;border-radius:6px;font-size:11.5px;line-height:1.35;color:var(--mute);font-weight:500;transition:background .3s}
+#note.tip{background:var(--yellow);border-color:var(--ink);color:var(--onyellow);box-shadow:3px 3px 0 var(--blue);transform:rotate(-.35deg)}
+#noteText{flex:1}
+#noteX{display:none;width:24px;height:24px;flex:none;border:2px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:600 14px/1 var(--mono);cursor:pointer;padding:0}
+#note.tip #noteX{display:block}
+#stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:0;margin:0 -12px}
+canvas{touch-action:none;box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink)}
+#overlay,#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .5s ease}
+#overlay{background:color-mix(in srgb,var(--paper) 80%,transparent)}
+#menu{background:color-mix(in srgb,var(--paper) 100%,transparent);z-index:5;align-items:stretch;padding:8px}
+#overlay.show,#menu.show{opacity:1;pointer-events:auto}
+.card{background:var(--paper);border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--pink);padding:22px 24px;text-align:center;min-width:240px;max-width:86%;transform:rotate(-1.2deg) translateY(10px);transition:transform .6s cubic-bezier(.2,1.2,.3,1)}
+#overlay.show .card{transform:rotate(-1.2deg)}
+.card h2{margin:0 0 6px;font:800 19px/1.2 var(--display);letter-spacing:.01em}
+.card p{margin:4px 0 16px;color:var(--mute);font-size:12.5px;font-weight:500;line-height:1.45}
+.stars{font-size:34px;letter-spacing:6px;margin:8px 0;color:var(--pink);-webkit-text-stroke:1.5px var(--ink);text-shadow:2px 2px 0 var(--yellow)}
+.row{display:flex;gap:10px;justify-content:center}
+#mcard{width:100%;display:flex;flex-direction:column;min-height:0;background:var(--paper);border:2px solid var(--ink);border-radius:6px;box-shadow:5px 5px 0 var(--blue)}
+#mhead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:2px solid var(--ink)}
+#mTitle{font:800 15px var(--display)}
+#mX{width:30px;height:30px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:600 15px/1 var(--mono);cursor:pointer;padding:0}
+#mBody{overflow-y:auto;padding:6px 14px 14px;-webkit-overflow-scrolling:touch}
+.wtitle{font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:14px 0 8px;display:flex;justify-content:space-between;color:var(--ink)}
+.wtitle span{color:var(--mute);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.grid .chip{width:100%;height:38px;font-size:13px}
+button.btn{font:600 12.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:14px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+button.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+button.btn.primary{background:var(--blue);color:var(--onblue);box-shadow:3px 3px 0 var(--pink)}
+@keyframes jig{0%,100%{box-shadow:3px 3px 0 var(--pink);transform:none}50%{box-shadow:6px 6px 0 var(--pink),0 0 0 4px var(--yellow);transform:translate(-2px,-2px)}}
+button.btn.pulse{animation:jig 1s ease-in-out infinite}
+#note.float{position:absolute;left:16px;right:16px;top:22%;margin:0;z-index:4;pointer-events:none;background:var(--yellow);color:var(--onyellow);border-color:var(--ink);box-shadow:3px 3px 0 var(--blue);transform:rotate(-.6deg);transition:opacity .5s}
+#note.hide{opacity:0}
+button.btn small{display:block;font-size:9.5px;font-weight:500;letter-spacing:.04em;text-transform:none;opacity:.85;margin-top:3px}
+#settings{display:flex;justify-content:space-around;padding:12px 14px;border-bottom:2px solid var(--ink)}
+.set{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--mute);font-weight:500}
+footer{display:flex;gap:12px;padding:0 3px 0 0}
+footer .btn{flex:1}
+#install{position:absolute;left:6px;right:14px;bottom:14px;display:none;align-items:center;gap:10px;padding:10px 10px 10px 12px;border:2px solid var(--ink);border-radius:6px;background:var(--yellow);color:var(--onyellow);box-shadow:3px 3px 0 var(--blue);font-size:12px;line-height:1.4;font-weight:500}
+#install.show{display:flex}
+#install span{flex:1}
+#install button{border:2px solid var(--ink);border-radius:6px;padding:7px 10px;font:600 12px var(--mono);cursor:pointer;background:var(--paper);color:var(--ink)}
+#install button.x{width:28px;height:28px;padding:0;font-size:14px;line-height:1}
+@media (prefers-reduced-motion:reduce){button.btn.pulse{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>echo loop</h1>
+    <div class="right">
+      <button class="icon pill" id="bMenu" aria-label="Levels"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h14"/></svg><span id="lvl"></span></button>
+      <button class="icon" id="bSnd" aria-label="Sound"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+    </div>
+  </header>
+  <div id="note"><span id="noteText"></span><button id="noteX" aria-label="Hide tips">&times;</button></div>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="overlay"><div class="card" id="card"></div></div>
+    <div id="menu"><div id="mcard"><div id="mhead"><b id="mTitle"></b><button id="mX" aria-label="Close">&times;</button></div><div id="settings">
+      <div class="set"><button class="icon" id="bLang" aria-label="Language">EN</button><span id="sLang"></span></div>
+      <div class="set"><button class="icon" id="bTheme" aria-label="Theme"></button><span id="sTheme"></span></div>
+      <div class="set"><button class="icon" id="bTips" aria-label="Tips">?</button><span id="sTips"></span></div>
+    </div><div id="mBody"></div></div></div>
+    <div id="install"><span id="installText"></span><button id="installGo" style="display:none"></button><button class="x" id="installX" aria-label="Close">&times;</button></div>
+  </div>
+  <footer>
+    <button class="btn primary" id="bLoop"><span id="bLoopT"></span></button>
+    <button class="btn" id="bReset"></button>
+  </footer>
+</div>
+<script>
+"use strict";
+// ================= constants =================
+const W = 360, H = 640, RUN = 600, SPEED = 210, PR = 9, BR = 22, DT = 1 / 60;
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+}
+const CAP = window.Capacitor;
+const NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+
+// ================= themes: paper (day) and black stock (night) =================
+const THEMES = {
+  light: { paper: '#f2f4ef', ink: '#161922', blue: '#1246d6', pink: '#ff3d9a', yel: '#ffd60a', grn: '#00a878', org: '#ff5a1f', pur: '#8a5cf6', cyan: '#00a3c4', amber: '#ffc400',
+    mode: 'multiply', hi: '#f2f4ef', halfP: 'rgba(255,61,154,.5)', halfB: 'rgba(18,70,214,.4)', grain: '22,25,34', hatch: null },
+  dark: { paper: '#13151c', ink: '#ecebe3', blue: '#5f8dff', pink: '#ff4fa8', yel: '#ffd60a', grn: '#17d6a3', org: '#ff7a45', pur: '#a07dff', cyan: '#2ec8e6', amber: '#ffc400',
+    mode: 'screen', hi: '#ffffff', halfP: 'rgba(255,79,168,.38)', halfB: 'rgba(95,141,255,.34)', grain: '236,235,227', hatch: '#13151c' },
+};
+let theme = 'light', TH = THEMES.light;
+let INK, BLUE, PINK, YEL, GRN, ORG, PAPER, MODE, BTN_COL, GHOST_COL;
+function applyColors(name) {
+  theme = name; TH = THEMES[name];
+  INK = TH.ink; BLUE = TH.blue; PINK = TH.pink; YEL = TH.yel; GRN = TH.grn; ORG = TH.org; PAPER = TH.paper; MODE = TH.mode;
+  BTN_COL = [PINK, TH.amber, GRN, TH.pur];
+  GHOST_COL = [PINK, TH.amber, GRN, ORG, TH.pur, TH.cyan];
+}
+applyColors('light');
+
+// ================= languages: English, Azərbaycanca, Русский =================
+const I18N = {
+  en: {
+    loopNow: 'Loop now', reset: 'Reset', loop: 'loop', par: 'par', best: 'best', levels: 'Levels', 'set.lang': 'Language', 'set.theme': 'Theme', 'set.tips': 'Tips',
+    touch: 'touch & drag to move', keys: 'or use WASD / arrows', waits: 'your echoes wait · move to begin loop {n}',
+    win: 'in harmony', winAll: 'all echoes found', again: 'Again', next: 'Next', level1: 'Level 1',
+    canYou: 'can you do it in {p}?', perfect: 'perfect',
+    install_ios: 'Tip: tap Share, then “Add to Home Screen” to play full-screen.', install_android: 'Install Echo Loop to play full-screen, even offline.', install_btn: 'Install',
+    'world.0': 'Basics', 'world.1': 'Clockwork', 'world.2': 'Orbit', 'world.3': 'Portals', 'world.4': 'Reverse',
+    'hint.0': 'Stand on the circle. Your echo holds the door.',
+    'hint.1': 'Each echo opens the way for the next.',
+    'hint.2': 'This door needs both circles pressed at once.',
+    'hint.3': 'Spiky stars reset your run. Breathe, then dash.',
+    'hint.4': 'Three voices. One door. Mind the stars.',
+    'hint.5': 'Three doors, three circles. Climb one echo at a time.',
+    'hint.6': 'Two circles open the lower door. A third waits behind it.',
+    'hint.7': 'Stars guard both doors. Open the first, then dash.',
+    'hint.8': 'One circle is shared by both doors.',
+    'hint.9': 'Four voices. Two doors. Take your time.',
+    'hint.w1': 'Green striped gates open and close on a steady beat.',
+    'hint.w2': 'Stars circle around fixed points. Watch the rhythm.',
+    'hint.w3': 'Step into a spiral to come out of its twin ring.',
+    'hint.w4': 'Orange doors shut while their circle is pressed.',
+    'tip.w1': 'New: green striped gates open and close on their own. Wait in a safe spot, then slip through while the gate is open.',
+    'tip.w2': 'New: stars now orbit fixed points. Watch their rhythm and cross when the path is clear.',
+    'tip.w3': 'New: step on a spiral and you come out of its twin ring. Your echoes use portals too.',
+    'tip.w4': 'New: orange doors close while their circle is pressed and open when it is free. Let an echo stand there, then step away.',
+    'tip.0.start': 'Touch and drag anywhere to move. Your blue dot follows your finger.',
+    'tip.0.walk': 'Walk onto the colored circle and stay on it.',
+    'tip.0.loop': 'Now tap “Loop now”. Your run becomes an echo.',
+    'tip.0.echo': 'Your echo will repeat your run and hold the door open. Move to start loop 2.',
+    'tip.0.wait': 'Wait a moment — your echo is walking to the circle.',
+    'tip.0.go': 'The door is open. Reach the green target!',
+    'tip.1.a': 'Two doors, two circles. Walk to the nearest circle and stay on it.',
+    'tip.1.aLoop': 'Good. Tap “Loop now”.',
+    'tip.1.b': 'Echo 1 now opens the first door. Go through it and stand on the second circle.',
+    'tip.1.bLoop': 'Tap “Loop now” again.',
+    'tip.1.c': 'Both doors are held by your echoes. Walk to the target. Echoes fade after 10 seconds — watch the ruler on top.',
+    'tip.2.a': 'This door shows two colored dots: it needs BOTH circles pressed at once. Start with the left one.',
+    'tip.2.aLoop': 'Tap “Loop now”.',
+    'tip.2.b': 'Now stand on the other circle while your echo holds the first.',
+    'tip.2.bLoop': 'Tap “Loop now”.',
+    'tip.2.c': 'Both circles are held. Go around the block to the target!',
+    'tip.3.a': 'Spiky stars send you back to the start, and no echo is saved. Learn their rhythm, then dash to the circle.',
+    'tip.3.aLoop': 'Tap “Loop now”.',
+    'tip.3.b': 'The door is open. Dodge the stars and reach the target.',
+  },
+  az: {
+    loopNow: 'Dövrəni bitir', reset: 'Sıfırla', loop: 'dövrə', par: 'hədəf', best: 'ən yaxşı', levels: 'Səviyyələr', 'set.lang': 'Dil', 'set.theme': 'Tema', 'set.tips': 'İpuçları',
+    touch: 'hərəkət üçün toxun və sürüşdür', keys: 'və ya WASD / oxlardan istifadə et', waits: 'əks-sədalar gözləyir · dövrə {n} üçün hərəkət et',
+    win: 'Ahəngdə', winAll: 'Bütün əks-sədalar tapıldı', again: 'Yenidən', next: 'Növbəti', level1: '1-ci səviyyə',
+    canYou: 'sən {p} dövrəyə çata bilərsən?', perfect: 'mükəmməl',
+    install_ios: 'İpucu: Paylaş düyməsinə toxun, sonra “Ana ekrana əlavə et” seç — tam ekranda oynayacaqsan.', install_android: 'Echo Loop-u quraşdır: tam ekranda və internetsiz oynaya bilərsən.', install_btn: 'Quraşdır',
+    'world.0': 'Əsaslar', 'world.1': 'Saat mexanizmi', 'world.2': 'Orbit', 'world.3': 'Portallar', 'world.4': 'Tərs',
+    'hint.0': 'Dairənin üstündə dur. Əks-sədan qapını tutacaq.',
+    'hint.1': 'Hər əks-səda növbətisinə yol açır.',
+    'hint.2': 'Bu qapı üçün hər iki dairə eyni anda basılı olmalıdır.',
+    'hint.3': 'Tikanlı ulduzlar dövrəni sıfırlayır. Nəfəs al, sonra qaç.',
+    'hint.4': 'Üç səs. Bir qapı. Ulduzlara diqqət et.',
+    'hint.5': 'Üç qapı, üç dairə. Hər dəfə bir əks-sədanla yüksəl.',
+    'hint.6': 'İki dairə aşağı qapını açır. Üçüncüsü onun arxasında gözləyir.',
+    'hint.7': 'Ulduzlar hər iki qapını qoruyur. Birincini aç, sonra qaç.',
+    'hint.8': 'Bir dairə hər iki qapı üçün ortaqdır.',
+    'hint.9': 'Dörd səs. İki qapı. Tələsmə.',
+    'hint.w1': 'Zolaqlı yaşıl qapılar sabit ritmlə açılıb bağlanır.',
+    'hint.w2': 'Ulduzlar sabit nöqtələrin ətrafında fırlanır. Ritmi izlə.',
+    'hint.w3': 'Spiralın içinə gir, ikiz halqadan çıx.',
+    'hint.w4': 'Narıncı qapılar dairə basılı olanda bağlanır.',
+    'tip.w1': 'Yeni: yaşıl zolaqlı qapılar özləri açılıb bağlanır. Təhlükəsiz yerdə gözlə, qapı açıq olanda keç.',
+    'tip.w2': 'Yeni: ulduzlar indi sabit nöqtələrin ətrafında fırlanır. Ritmi izlə və yol boş olanda keç.',
+    'tip.w3': 'Yeni: spiralın üstünə bas, ikiz halqadan çıxacaqsan. Əks-sədaların da portallardan istifadə edir.',
+    'tip.w4': 'Yeni: narıncı qapılar dairə basılı olanda bağlanır, boş olanda açılır. Əks-sədanı orada dayandır, sonra kənara çək.',
+    'tip.0.start': 'İstənilən yerə toxun və sürüşdür. Mavi nöqtə barmağını izləyir.',
+    'tip.0.walk': 'Rəngli dairənin üstünə get və orada dayan.',
+    'tip.0.loop': 'İndi “Dövrəni bitir” düyməsinə bas. Gedişin əks-sədaya çevrilir.',
+    'tip.0.echo': 'Əks-sədan gedişini təkrarlayıb qapını açıq saxlayacaq. 2-ci dövrəyə başlamaq üçün hərəkət et.',
+    'tip.0.wait': 'Bir az gözlə — əks-sədan dairəyə doğru gedir.',
+    'tip.0.go': 'Qapı açıqdır. Yaşıl hədəfə çat!',
+    'tip.1.a': 'İki qapı, iki dairə. Ən yaxın dairəyə get və orada dayan.',
+    'tip.1.aLoop': 'Yaxşı. “Dövrəni bitir” düyməsinə bas.',
+    'tip.1.b': 'İndi 1-ci əks-səda birinci qapını açır. Keç və ikinci dairənin üstündə dayan.',
+    'tip.1.bLoop': 'Yenidən “Dövrəni bitir” düyməsinə bas.',
+    'tip.1.c': 'Hər iki qapı əks-sədalar tərəfindən açıq saxlanılır. Hədəfə get. Əks-sədalar 10 saniyədən sonra yox olur — yuxarıdakı xəttə bax.',
+    'tip.2.a': 'Bu qapıda iki rəngli nöqtə var: hər iki dairə eyni anda basılı olmalıdır. Soldakından başla.',
+    'tip.2.aLoop': '“Dövrəni bitir” düyməsinə bas.',
+    'tip.2.b': 'İndi əks-sədan birincini tutarkən digər dairənin üstündə dur.',
+    'tip.2.bLoop': '“Dövrəni bitir” düyməsinə bas.',
+    'tip.2.c': 'Hər iki dairə basılıdır. Divarı dolanıb hədəfə çat!',
+    'tip.3.a': 'Tikanlı ulduzlar səni başlanğıca qaytarır və əks-səda saxlanmır. Ritmini öyrən, sonra dairəyə qaç.',
+    'tip.3.aLoop': '“Dövrəni bitir” düyməsinə bas.',
+    'tip.3.b': 'Qapı açıqdır. Ulduzlardan qaç və hədəfə çat.',
+  },
+  ru: {
+    loopNow: 'Завершить круг', reset: 'Заново', loop: 'круг', par: 'цель', best: 'лучший', levels: 'Уровни', 'set.lang': 'Язык', 'set.theme': 'Тема', 'set.tips': 'Подсказки',
+    touch: 'касайся и веди пальцем', keys: 'или WASD / стрелки', waits: 'эхо ждут · двигайся, чтобы начать круг {n}',
+    win: 'В гармонии', winAll: 'Все эхо найдены', again: 'Ещё раз', next: 'Дальше', level1: 'Уровень 1',
+    canYou: 'сможешь за {p}?', perfect: 'идеально',
+    install_ios: 'Совет: нажми «Поделиться», затем «На экран “Домой”» — игра откроется на весь экран.', install_android: 'Установи Echo Loop: игра откроется на весь экран и будет работать офлайн.', install_btn: 'Установить',
+    'world.0': 'Основы', 'world.1': 'Часовой механизм', 'world.2': 'Орбита', 'world.3': 'Порталы', 'world.4': 'Наоборот',
+    'hint.0': 'Встань на кружок. Твоё эхо удержит дверь.',
+    'hint.1': 'Каждое эхо открывает путь следующему.',
+    'hint.2': 'Эта дверь требует нажать оба кружка одновременно.',
+    'hint.3': 'Колючие звёзды сбрасывают забег. Вдохни — и вперёд.',
+    'hint.4': 'Три голоса. Одна дверь. Берегись звёзд.',
+    'hint.5': 'Три двери, три кружка. Поднимайся по одному эхо.',
+    'hint.6': 'Два кружка открывают нижнюю дверь. Третий ждёт за ней.',
+    'hint.7': 'Звёзды стерегут обе двери. Открой первую и беги.',
+    'hint.8': 'Один кружок общий для обеих дверей.',
+    'hint.9': 'Четыре голоса. Две двери. Не спеши.',
+    'hint.w1': 'Полосатые зелёные ворота открываются и закрываются в ровном ритме.',
+    'hint.w2': 'Звёзды кружат вокруг неподвижных точек. Следи за ритмом.',
+    'hint.w3': 'Войди в спираль — выйдешь из парного кольца.',
+    'hint.w4': 'Оранжевые двери закрываются, пока кружок нажат.',
+    'tip.w1': 'Новое: зелёные полосатые ворота сами открываются и закрываются. Подожди в безопасном месте и проскочи, пока открыто.',
+    'tip.w2': 'Новое: звёзды теперь кружат вокруг неподвижных точек. Следи за ритмом и пересекай, когда путь свободен.',
+    'tip.w3': 'Новое: встань на спираль — выйдешь из парного кольца. Твои эхо тоже пользуются порталами.',
+    'tip.w4': 'Новое: оранжевые двери закрываются, пока кружок нажат, и открываются, когда он свободен. Пусть эхо постоит на нём, а потом отойдёт.',
+    'tip.0.start': 'Касайся экрана и води пальцем. Синяя точка следует за пальцем.',
+    'tip.0.walk': 'Встань на цветной кружок и оставайся на нём.',
+    'tip.0.loop': 'Теперь нажми «Завершить круг». Твой забег станет эхом.',
+    'tip.0.echo': 'Эхо повторит твой забег и будет держать дверь открытой. Двигайся, чтобы начать круг 2.',
+    'tip.0.wait': 'Подожди — эхо идёт к кружку.',
+    'tip.0.go': 'Дверь открыта. Беги к зелёной мишени!',
+    'tip.1.a': 'Две двери, два кружка. Встань на ближайший кружок и останься на нём.',
+    'tip.1.aLoop': 'Отлично. Нажми «Завершить круг».',
+    'tip.1.b': 'Эхо 1 открывает первую дверь. Пройди и встань на второй кружок.',
+    'tip.1.bLoop': 'Снова нажми «Завершить круг».',
+    'tip.1.c': 'Обе двери держат твои эхо. Иди к мишени. Эхо исчезает через 10 секунд — следи за линейкой сверху.',
+    'tip.2.a': 'У двери два цветных огонька: нужно нажать ОБА кружка одновременно. Начни с левого.',
+    'tip.2.aLoop': 'Нажми «Завершить круг».',
+    'tip.2.b': 'Теперь встань на другой кружок, пока эхо держит первый.',
+    'tip.2.bLoop': 'Нажми «Завершить круг».',
+    'tip.2.c': 'Оба кружка удерживаются. Обойди стенку и дойди до мишени!',
+    'tip.3.a': 'Колючие звёзды возвращают тебя на старт, эхо не сохраняется. Изучи их ритм и беги к кружку.',
+    'tip.3.aLoop': 'Нажми «Завершить круг».',
+    'tip.3.b': 'Дверь открыта. Увернись от звёзд и дойди до мишени.',
+  },
+};
+const LANGS = ['en', 'az', 'ru'];
+let lang = 'en';
+try { lang = localStorage.getItem('echoloop-lang') || ''; } catch (e) {}
+if (!I18N[lang]) { const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); lang = I18N[n] ? n : 'en'; }
+function tr(k, v) {
+  let s = (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+  if (v) for (const x in v) s = s.replace('{' + x + '}', v[x]);
+  return s;
+}
+function loopWord(n) {
+  if (lang === 'ru') { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'круг' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'круга' : 'кругов'; }
+  if (lang === 'az') return 'dövrə';
+  return n === 1 ? 'loop' : 'loops';
+}
+
+// ================= level building blocks =================
+// rows: [y, gapX, gapWidth, doorSpec]. A row is a horizontal wall with one gap (gapWidth 0 = solid wall).
+// doorSpec: null (open gap) | {req:[buttons]} | {req:[..],inv:true} (closes while pressed) | {pulse:{p,o,off}} (opens on a beat)
+const D = req => ({ req }), INV = req => ({ req, inv: true }), PU = (p, o, off = 0) => ({ pulse: { p, o, off } });
+const H_ = (y, x1, x2, p, o = 0, r = 13) => ({ x1, y1: y, x2, y2: y, period: p, off: o, r });
+const V_ = (x, y1, y2, p, o = 0, r = 13) => ({ x1: x, y1, x2: x, y2, period: p, off: o, r });
+const O_ = (cx, cy, rad, p, o = 0, r = 13) => ({ orbit: true, cx, cy, rad, period: p, off: o, r });
+function autoSol(rows, buttons, exit, order) {
+  const rs = rows.slice().sort((a, b) => b.y - a.y), pass = (w, list) => list.forEach(r => w.push([r.cx, r.y + 30], [r.cx, r.y - 24]));
+  const runs = order.map(bi => { const b = buttons[bi], w = []; pass(w, rs.filter(r => r.y > b.y)); w.push([b.x, b.y]); return w; });
+  const fin = []; pass(fin, rs); fin.push(exit); runs.push(fin);
+  return runs;
+}
+function build(s) {
+  const walls = (s.walls || []).map(w => w.slice()), doors = (s.doors || []).map(d => Object.assign({}, d)), rows = [];
+  (s.rows || []).forEach(([y, gx, gw, d]) => {
+    if (gw <= 0) walls.push([0, y, W, 16]);
+    else { if (gx > 0) walls.push([0, y, gx, 16]); if (gx + gw < W) walls.push([gx + gw, y, W - gx - gw, 16]); }
+    if (d) doors.push(Object.assign({ x: gx, y, w: gw, h: 16 }, d));
+    rows.push({ y, cx: gx + gw / 2 });
+  });
+  const L = { par: s.par, start: s.start || [180, 605], exit: s.exit || [180, 55], walls, doors, buttons: s.buttons || [], orbs: s.orbs || [], portals: s.portals || [], rows };
+  L.sol = s.sol || (s.order ? autoSol(rows, L.buttons, L.exit, s.order) : null);
+  return L;
+}
+
+// ================= levels (5 worlds x 10) =================
+const LEVELS = [
+  // ---- World 1: Basics ----
+  { par: 2, start: [180, 590], exit: [180, 60],
+    walls: [[0, 300, 100, 16], [260, 300, 100, 16]],
+    doors: [{ x: 100, y: 300, w: 160, h: 16, req: [0] }],
+    buttons: [{ x: 70, y: 480 }], orbs: [], portals: [] },
+  { par: 3, start: [180, 600], exit: [180, 70],
+    walls: [[0, 440, 130, 16], [230, 440, 130, 16], [0, 220, 130, 16], [230, 220, 130, 16]],
+    doors: [{ x: 130, y: 440, w: 100, h: 16, req: [0] }, { x: 130, y: 220, w: 100, h: 16, req: [1] }],
+    buttons: [{ x: 60, y: 540 }, { x: 300, y: 330 }], orbs: [], portals: [] },
+  { par: 3, start: [180, 600], exit: [180, 70],
+    walls: [[0, 300, 80, 16], [280, 300, 80, 16], [150, 430, 60, 16]],
+    doors: [{ x: 80, y: 300, w: 200, h: 16, req: [0, 1] }],
+    buttons: [{ x: 50, y: 520 }, { x: 310, y: 520 }], orbs: [], portals: [] },
+  { par: 2, start: [60, 600], exit: [180, 60],
+    walls: [[0, 280, 120, 16], [240, 280, 120, 16]],
+    doors: [{ x: 120, y: 280, w: 120, h: 16, req: [0] }],
+    buttons: [{ x: 300, y: 490 }], portals: [],
+    orbs: [H_(560, 20, 340, 260, 0), H_(400, 20, 340, 260, 130), H_(170, 20, 340, 300, 60)] },
+  { par: 4, start: [180, 600], exit: [180, 50],
+    walls: [[0, 110, 120, 16], [240, 110, 120, 16]],
+    doors: [{ x: 120, y: 110, w: 120, h: 16, req: [0, 1, 2] }],
+    buttons: [{ x: 40, y: 470 }, { x: 320, y: 470 }, { x: 180, y: 250 }], portals: [],
+    orbs: [H_(360, 20, 340, 300, 0), H_(540, 20, 340, 300, 150)] },
+  build({ par: 4, start: [180, 605], exit: [180, 55], rows: [[480, 130, 100, D([0])], [340, 130, 100, D([1])], [200, 130, 100, D([2])]],
+    buttons: [{ x: 60, y: 560 }, { x: 300, y: 410 }, { x: 60, y: 270 }], order: [0, 1, 2] }),
+  build({ par: 4, rows: [[420, 100, 160, D([0, 1])], [200, 130, 100, D([2])]],
+    buttons: [{ x: 50, y: 540 }, { x: 310, y: 540 }, { x: 60, y: 310 }], order: [0, 1, 2] }),
+  build({ par: 3, start: [60, 605], exit: [180, 50], rows: [[330, 110, 140, D([0])], [170, 130, 100, D([1])]],
+    buttons: [{ x: 300, y: 520 }, { x: 50, y: 250 }],
+    orbs: [H_(560, 20, 340, 260, 0), H_(440, 20, 340, 260, 130), H_(250, 110, 340, 200, 50)], order: [0, 1] }),
+  build({ par: 4, rows: [[430, 80, 200, D([0, 1])], [200, 80, 200, D([1, 2])]],
+    buttons: [{ x: 50, y: 540 }, { x: 310, y: 540 }, { x: 180, y: 320 }], orbs: [H_(260, 20, 340, 240, 0)], order: [0, 1, 2] }),
+  build({ par: 5, exit: [180, 50], rows: [[400, 80, 200, D([0, 1])], [170, 80, 200, D([2, 3])]],
+    buttons: [{ x: 50, y: 530 }, { x: 310, y: 530 }, { x: 60, y: 290 }, { x: 300, y: 290 }],
+    orbs: [H_(470, 20, 340, 280, 0), H_(230, 20, 340, 260, 100)], order: [0, 1, 2, 3] }),
+
+  // ---- World 2: Clockwork (green gates open and close on a beat) ----
+  build({ par: 1, rows: [[320, 110, 140, PU(180, 90)]], order: [] }),
+  build({ par: 1, rows: [[430, 110, 140, PU(200, 100, 0)], [230, 110, 140, PU(200, 100, 100)]], order: [] }),
+  build({ par: 2, rows: [[450, 110, 140, PU(240, 120)], [250, 110, 140, D([0])]], buttons: [{ x: 60, y: 350 }], order: [0] }),
+  build({ par: 2, rows: [[430, 130, 100, D([0])], [230, 130, 100, PU(260, 70, 40)]], buttons: [{ x: 60, y: 540 }], order: [0] }),
+  build({ par: 1, rows: [[470, 110, 140, PU(180, 80, 0)], [330, 110, 140, PU(180, 80, 60)], [190, 110, 140, PU(180, 80, 120)]], order: [] }),
+  build({ par: 3, rows: [[400, 100, 160, D([0, 1])], [200, 130, 100, PU(300, 110)]], buttons: [{ x: 50, y: 530 }, { x: 310, y: 530 }], order: [0, 1] }),
+  build({ par: 2, rows: [[330, 110, 140, PU(240, 120)], [180, 110, 140, D([0])]], buttons: [{ x: 300, y: 260 }],
+    orbs: [H_(520, 20, 340, 260, 0), H_(420, 20, 340, 260, 130)], order: [0] }),
+  build({ par: 3, rows: [[300, 110, 140, PU(300, 100)], [150, 110, 140, D([0, 1])]], buttons: [{ x: 60, y: 430 }, { x: 300, y: 225 }], order: [0, 1] }),
+  build({ par: 2, rows: [[480, 110, 140, PU(200, 100, 0)], [340, 110, 140, D([0])], [200, 110, 140, PU(200, 100, 100)]], buttons: [{ x: 300, y: 410 }], order: [0] }),
+  build({ par: 4, exit: [180, 50], rows: [[500, 110, 140, D([0, 1])], [360, 110, 140, PU(240, 110)], [230, 110, 140, D([2])], [110, 110, 140, PU(240, 110, 120)]],
+    buttons: [{ x: 50, y: 570 }, { x: 310, y: 570 }, { x: 60, y: 300 }], order: [0, 1, 2] }),
+
+  // ---- World 3: Orbit (stars circle fixed points) ----
+  build({ par: 1, orbs: [O_(180, 330, 100, 300)], order: [] }),
+  build({ par: 1, orbs: [O_(100, 400, 80, 280, 0), O_(260, 250, 80, 280, 140)], order: [] }),
+  build({ par: 2, rows: [[300, 110, 140, D([0])]], buttons: [{ x: 280, y: 470 }], orbs: [O_(280, 470, 70, 260)], order: [0] }),
+  build({ par: 2, exit: [180, 120], rows: [[330, 110, 140, D([0])]], buttons: [{ x: 60, y: 500 }], orbs: [O_(180, 120, 60, 240)], order: [0] }),
+  build({ par: 1, orbs: [O_(180, 320, 110, 360, 0), O_(180, 320, 110, 360, 120), O_(180, 320, 110, 360, 240)], order: [] }),
+  build({ par: 3, rows: [[300, 100, 160, D([0, 1])]], buttons: [{ x: 50, y: 500 }, { x: 310, y: 500 }],
+    orbs: [O_(50, 500, 60, 260, 0), O_(310, 500, 60, 260, 130)], order: [0, 1] }),
+  build({ par: 1, orbs: [O_(180, 330, 70, 240, 0), O_(180, 330, 120, -300, 0)], order: [] }),
+  build({ par: 3, rows: [[420, 110, 140, D([0])], [220, 110, 140, D([1])]], buttons: [{ x: 60, y: 530 }, { x: 300, y: 320 }],
+    orbs: [O_(300, 320, 60, 240), H_(500, 20, 340, 260)], order: [0, 1] }),
+  build({ par: 2, rows: [[300, 110, 140, D([0])]], buttons: [{ x: 60, y: 500 }],
+    orbs: [V_(180, 90, 590, 320), O_(90, 200, 50, 200, 0), O_(270, 200, 50, 200, 100)], order: [0] }),
+  build({ par: 4, rows: [[330, 100, 160, D([0, 1])], [180, 130, 100, D([2])]], buttons: [{ x: 50, y: 530 }, { x: 310, y: 530 }, { x: 180, y: 255 }],
+    orbs: [O_(50, 530, 60, 260, 0), O_(310, 530, 60, 260, 130), O_(180, 255, 55, 200, 0), H_(450, 20, 340, 300)], order: [0, 1, 2] }),
+
+  // ---- World 4: Portals (spiral in, ring out) ----
+  build({ par: 1, rows: [[320, 0, 0, null]], portals: [{ a: [180, 470], b: [180, 230] }],
+    sol: [[{ tp: [180, 470] }, [180, 55]]] }),
+  build({ par: 2, rows: [[330, 0, 0, null], [140, 130, 100, D([0])]], portals: [{ a: [300, 480], b: [60, 240] }], buttons: [{ x: 300, y: 240 }],
+    sol: [[{ tp: [300, 480] }, [300, 240]], [{ tp: [300, 480] }, [180, 200], [180, 170], [180, 100], [180, 55]]] }),
+  build({ par: 1, rows: [[440, 0, 0, null], [240, 0, 0, null]], portals: [{ a: [60, 540], b: [300, 340] }, { a: [60, 330], b: [300, 140] }],
+    sol: [[{ tp: [60, 540] }, { tp: [60, 330] }, [180, 55]]] }),
+  build({ par: 2, rows: [[330, 0, 0, null], [150, 130, 100, D([0])]], portals: [{ a: [180, 480], b: [180, 240] }], buttons: [{ x: 60, y: 540 }],
+    sol: [[[60, 540]], [{ tp: [180, 480] }, [180, 200], [180, 180], [180, 120], [180, 55]]] }),
+  build({ par: 3, rows: [[330, 0, 0, null], [150, 100, 160, D([0, 1])]], portals: [{ a: [300, 480], b: [300, 250] }], buttons: [{ x: 60, y: 540 }, { x: 60, y: 250 }],
+    sol: [[[60, 540]], [{ tp: [300, 480] }, [60, 250]], [{ tp: [300, 480] }, [180, 200], [180, 170], [180, 110], [180, 55]]] }),
+  build({ par: 1, exit: [180, 120], rows: [[330, 0, 0, null]], portals: [{ a: [90, 480], b: [180, 250] }],
+    orbs: [O_(180, 120, 70, 260), H_(560, 20, 340, 280)], sol: [[{ tp: [90, 480] }, [180, 120]]] }),
+  build({ par: 3, rows: [[330, 0, 0, null], [140, 100, 160, D([0, 1])]], portals: [{ a: [90, 480], b: [60, 260] }, { a: [270, 480], b: [300, 260] }],
+    buttons: [{ x: 60, y: 200 }, { x: 300, y: 200 }],
+    sol: [[{ tp: [90, 480] }, [60, 200]], [{ tp: [270, 480] }, [300, 200]], [{ tp: [90, 480] }, [180, 200], [180, 170], [180, 110], [180, 55]]] }),
+  build({ par: 2, rows: [[470, 110, 140, PU(240, 110)], [330, 0, 0, null], [170, 130, 100, D([0])]], portals: [{ a: [180, 400], b: [180, 260] }], buttons: [{ x: 300, y: 250 }],
+    sol: [[[180, 505], [180, 446], { tp: [180, 400] }, [300, 250]], [[180, 505], [180, 446], { tp: [180, 400] }, [180, 215], [180, 140], [180, 55]]] }),
+  build({ par: 1, rows: [[480, 0, 200, null], [340, 0, 0, null], [200, 160, 200, null]], portals: [{ a: [300, 410], b: [60, 270] }],
+    orbs: [H_(560, 20, 340, 280), O_(260, 270, 50, 220)],
+    sol: [[[100, 540], [100, 450], { tp: [300, 410] }, [260, 235], [260, 165], [180, 55]]] }),
+  build({ par: 4, rows: [[500, 100, 160, D([0, 1])], [340, 0, 0, null], [180, 110, 140, D([2])]], portals: [{ a: [180, 420], b: [180, 260] }],
+    buttons: [{ x: 50, y: 570 }, { x: 310, y: 570 }, { x: 300, y: 250 }], orbs: [H_(460, 20, 340, 280)],
+    sol: [[[50, 570]], [[310, 570]], [[180, 530], [180, 470], { tp: [180, 420] }, [300, 250]], [[180, 530], [180, 470], { tp: [180, 420] }, [180, 215], [180, 150], [180, 55]]] }),
+
+  // ---- World 5: Reverse (orange doors shut while their circle is pressed) ----
+  build({ par: 1, rows: [[320, 110, 140, INV([0])]], buttons: [{ x: 180, y: 450 }],
+    sol: [[[100, 540], [100, 400], [180, 350], [180, 290], [180, 55]]] }),
+  build({ par: 2, rows: [[420, 110, 140, D([0])], [240, 110, 140, INV([0])]], buttons: [{ x: 60, y: 540 }],
+    sol: [[[60, 540], { w: 200 }, [150, 590]], [[180, 455], [180, 396], [180, 300], [180, 200], [180, 55]]] }),
+  build({ par: 3, rows: [[470, 110, 140, D([0])], [330, 110, 140, INV([0])], [190, 110, 140, D([1])]], buttons: [{ x: 60, y: 560 }, { x: 300, y: 260 }],
+    sol: [[[60, 560], { w: 200 }, [150, 600]], [[180, 505], [180, 446], [180, 380], [180, 290], [300, 260]], [[180, 505], [180, 446], [180, 380], [180, 290], [180, 230], [180, 160], [180, 55]]] }),
+  build({ par: 2, rows: [[400, 110, 140, INV([0])], [220, 110, 140, D([0])]], buttons: [{ x: 60, y: 310 }],
+    sol: [[[180, 440], [180, 380], [60, 310]], [[180, 440], [180, 380], [180, 300], [180, 150], [180, 55]]] }),
+  build({ par: 2, rows: [[430, 110, 140, D([0])], [250, 110, 140, INV([0])]], buttons: [{ x: 300, y: 540 }], orbs: [H_(340, 20, 340, 260)],
+    sol: [[[300, 540], { w: 200 }, [240, 600]], [[180, 470], [180, 400], [180, 300], [180, 180], [180, 55]]] }),
+  build({ par: 3, rows: [[200, 110, 140, D([0, 1])]], buttons: [{ x: 60, y: 500 }, { x: 310, y: 370 }],
+    walls: [[250, 300, 110, 16], [250, 420, 110, 16], [250, 316, 16, 34], [250, 390, 16, 30]], doors: [{ x: 250, y: 350, w: 16, h: 40, req: [0], inv: true }],
+    sol: [[[150, 420], [230, 370], [310, 370]], [[60, 500]], [[180, 235], [180, 170], [180, 55]]] }),
+  build({ par: 2, rows: [[450, 110, 140, D([0])], [290, 110, 140, INV([0])], [130, 110, 140, PU(240, 110)]], buttons: [{ x: 60, y: 540 }],
+    sol: [[[60, 540], { w: 200 }, [150, 590]], [[180, 490], [180, 430], [180, 330], [180, 230], [180, 170], [180, 55]]] }),
+  build({ par: 3, rows: [[470, 110, 140, D([0])], [330, 110, 140, INV([0])], [190, 110, 140, D([1])]], buttons: [{ x: 60, y: 560 }, { x: 300, y: 260 }],
+    orbs: [H_(405, 20, 340, 260)],
+    sol: [[[60, 560], { w: 200 }, [150, 600]], [[180, 505], [180, 446], [180, 380], [180, 290], [300, 260]], [[180, 505], [180, 446], [180, 380], [180, 290], [180, 230], [180, 160], [180, 55]]] }),
+  build({ par: 4, rows: [[480, 110, 140, D([0, 1])], [340, 110, 140, INV([0])], [200, 110, 140, D([2])]], buttons: [{ x: 50, y: 570 }, { x: 310, y: 570 }, { x: 300, y: 270 }],
+    sol: [[[50, 570], { w: 220 }, [100, 600]], [[310, 570]], [[180, 520], [180, 460], [180, 380], [180, 300], [300, 270]],
+      [[180, 520], [180, 460], [180, 380], [180, 300], [180, 240], [180, 170], [180, 55]]] }),
+  build({ par: 3, rows: [[500, 110, 140, D([0, 1])], [360, 0, 0, null], [230, 110, 140, INV([0])], [120, 110, 140, PU(240, 110)]],
+    portals: [{ a: [180, 430], b: [180, 300] }], buttons: [{ x: 50, y: 570 }, { x: 310, y: 570 }],
+    orbs: [H_(465, 20, 340, 280), O_(180, 183, 40, 200)],
+    sol: [[[50, 570], { w: 220 }, [100, 600]], [[310, 570]], [[180, 530], [180, 470], { tp: [180, 430] }, [180, 290], [180, 200], [180, 170], [180, 55]]] }),
+];
+const WORLDS = 5, PER = 10;
+
+// ================= beginner tutorial =================
+function tipFor() {
+  if (state === 'won') return null;
+  const g = ghosts.length, run = state === 'running', p = pressed, o = open;
+  const T = (k, target, loop) => ({ k: 'tip.' + li + '.' + k, target: target || null, loop: !!loop });
+  if (li >= PER && li % PER === 0) return g === 0 ? { k: 'tip.w' + (li / PER), target: null, loop: false } : null;
+  switch (li) {
+    case 0:
+      if (g === 0) return run ? (p[0] ? T('loop', null, true) : T('walk', 'b0')) : T('start', 'b0');
+      if (g === 1) return !run ? T('echo', 'exit') : o[0] ? T('go', 'exit') : T('wait', null);
+      return null;
+    case 1: case 2:
+      if (g === 0) return run && p[0] ? T('aLoop', null, true) : T('a', 'b0');
+      if (g === 1) return run && p[1] ? T('bLoop', null, true) : T('b', 'b1');
+      if (g === 2) return T('c', 'exit');
+      return null;
+    case 3:
+      if (g === 0) return run && p[0] ? T('aLoop', null, true) : T('a', 'b0');
+      if (g === 1) return T('b', 'exit');
+      return null;
+  }
+  return null;
+}
+
+// ================= haptics (native taps on iOS/Android via Capacitor, vibration on the web) =================
+let Hap = null, StatusBar = null;
+if (NATIVE) { try { Hap = CAP.registerPlugin('Haptics'); StatusBar = CAP.registerPlugin('StatusBar'); } catch (e) {} }
+function buzz(kind) {
+  try {
+    if (Hap) {
+      const r = (kind === 'success' || kind === 'error')
+        ? Hap.notification({ type: kind === 'success' ? 'SUCCESS' : 'ERROR' })
+        : Hap.impact({ style: kind === 'heavy' ? 'HEAVY' : kind === 'medium' ? 'MEDIUM' : 'LIGHT' });
+      if (r && r.catch) r.catch(() => {});
+    } else if (navigator.vibrate) navigator.vibrate(kind === 'light' ? 8 : kind === 'heavy' ? 30 : 15);
+  } catch (e) {}
+}
+
+// ================= ASMR sound engine: a quiet paper studio =================
+// Room tone and page rustles underneath, pencil scratch while you move, soft stamp thuds,
+// wooden marimba notes in a pentatonic scale, close and dry with a short room reverb.
+const SND = (() => {
+  let ctx = null, bus, master, nbuf, scrG, scrF, scrP, on = true, ambT = null;
+  const pent = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 784, 880, 1046.5, 1174.66];
+  const pan = x => clamp((x / W) * 2 - 1, -1, 1) * .7;
+  const mkPan = v => {
+    if (ctx.createStereoPanner) { const n = ctx.createStereoPanner(); n.pan.value = v; return n; }
+    const g = ctx.createGain(); g.pan = { value: v, setTargetAtTime() {} }; return g;
+  };
+  function impulse(c, secs, decay) {
+    const len = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return b;
+  }
+  function init() {
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // keep sound on with the iPhone silent switch
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = on ? .9 : 0;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+      master.connect(comp); comp.connect(ctx.destination);
+      bus = ctx.createGain(); bus.connect(master);
+      const conv = ctx.createConvolver(); conv.buffer = impulse(ctx, 1.3, 3.2);
+      const wet = ctx.createGain(); wet.gain.value = .3;
+      bus.connect(conv); conv.connect(wet); wet.connect(master);
+      nbuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = nbuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      roomTone(); scratch(); ambience();
+      ctx.resume();
+    } catch (e) { ctx = null; }
+  }
+  function roomTone() { // very low, slowly breathing brown noise
+    const len = ctx.sampleRate * 4, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    const s = ctx.createBufferSource(); s.buffer = b; s.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320;
+    const g = ctx.createGain(); g.gain.value = .07;
+    const l = ctx.createOscillator(); l.frequency.value = .06; const lg = ctx.createGain(); lg.gain.value = .025;
+    l.connect(lg); lg.connect(g.gain); l.start();
+    s.connect(lp); lp.connect(g); g.connect(master); s.start();
+  }
+  function scratch() { // pencil on paper: bright noise, chopped by a fast tremolo, loudness follows speed
+    const s = ctx.createBufferSource(); s.buffer = nbuf; s.loop = true;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+    scrF = ctx.createBiquadFilter(); scrF.type = 'bandpass'; scrF.frequency.value = 3600; scrF.Q.value = 1.1;
+    const am = ctx.createGain(); am.gain.value = .55;
+    const lfo = ctx.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 17;
+    const lg = ctx.createGain(); lg.gain.value = .45; lfo.connect(lg); lg.connect(am.gain); lfo.start();
+    scrG = ctx.createGain(); scrG.gain.value = 0; scrP = mkPan(0);
+    s.connect(hp); hp.connect(scrF); scrF.connect(am); am.connect(scrG); scrG.connect(scrP); scrP.connect(master);
+    s.start();
+  }
+  function ambience() { // sparse page rustles and the odd soft marimba note
+    clearTimeout(ambT);
+    ambT = setTimeout(() => {
+      if (on && !document.hidden) {
+        if (Math.random() < .55) paper(.3 + Math.random() * .3, 2200, 5200, .014, (Math.random() * 2 - 1) * .8);
+        else marimba(pent[Math.floor(Math.random() * 8) + 2], (Math.random() * 2 - 1) * .8, .035, 1.6);
+      }
+      ambience();
+    }, 3000 + Math.random() * 5000);
+  }
+  const live = () => ctx && ctx.state === 'running';
+  function marimba(f, p = 0, vol = .22, dur = 1.1) {
+    if (!live()) return;
+    const t = ctx.currentTime, out = ctx.createGain(), pn = mkPan(p);
+    out.connect(pn); pn.connect(bus);
+    [[1, 1, dur], [3.93, .36, dur * .22], [9.3, .09, dur * .08]].forEach(([m, a, dd]) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * m;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + .004);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dd);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dd + .05);
+    });
+    tick(vol * .25, 2400, .02, p);
+  }
+  function tick(vol, freq = 3000, dur = .03, p = 0) { // pencil tap / mallet knock
+    if (!live()) return;
+    const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = nbuf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 2;
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    const pn = mkPan(p); s.connect(bp); bp.connect(g); g.connect(pn); pn.connect(bus);
+    s.start(t, Math.random()); s.stop(t + dur + .02);
+  }
+  function paper(dur, f0, f1, vol, p = 0) { // paper sliding / rustling
+    if (!live()) return;
+    const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = nbuf; s.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .9;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + dur * .35); g.gain.linearRampToValueAtTime(0, t + dur);
+    const pn = mkPan(p); s.connect(bp); bp.connect(g); g.connect(pn); pn.connect(bus);
+    s.start(t, Math.random()); s.stop(t + dur + .05);
+  }
+  function thud(vol = .25, p = 0) { // rubber stamp on a pad
+    if (!live()) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), pn = mkPan(p);
+    o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(52, t + .16);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+    o.connect(g); g.connect(pn); pn.connect(bus); o.start(t); o.stop(t + .26);
+    tick(vol * .5, 900, .05, p);
+  }
+  return {
+    init,
+    unlock() { init(); if (ctx && ctx.state !== 'running') ctx.resume(); },
+    get on() { return on; },
+    toggle() {
+      on = !on; init();
+      if (ctx) master.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .12);
+      return on;
+    },
+    move(sp, x) {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      scrG.gain.setTargetAtTime(sp * .024, t, .06);
+      scrF.frequency.setTargetAtTime(3000 + sp * 1400, t, .1);
+      scrP.pan.setTargetAtTime(pan(x) * .8, t, .1);
+    },
+    begin() { tick(.1, 3200, .04); marimba(pent[6], 0, .05, .9); },
+    press(i, x) { thud(.14, pan(x)); marimba(pent[3 + i * 2 > 11 ? 11 : 3 + i * 2], pan(x), .2, 1.3); },
+    release(i, x) { tick(.07, 2200, .03, pan(x)); marimba(pent[(i * 2) % 12], pan(x), .05, .6); },
+    doorOpen(x) { paper(.5, 800, 3600, .06, pan(x)); marimba(pent[7], pan(x), .12, 1.4); setTimeout(() => marimba(pent[9], pan(x), .09, 1.4), 90); },
+    doorClose(x) { thud(.22, pan(x)); paper(.35, 3200, 900, .035, pan(x)); },
+    portal(x) { marimba(pent[10], pan(x), .1, .9); setTimeout(() => marimba(pent[6], pan(x), .08, .9), 70); paper(.3, 600, 3000, .04, pan(x)); },
+    loop() { thud(.28); paper(.4, 500, 2600, .06); marimba(pent[5] / 2, 0, .12, 1.8); },
+    die() { for (let k = 0; k < 6; k++) setTimeout(() => tick(.09, 1500 + Math.random() * 2500, .05, (Math.random() * 2 - 1) * .5), k * 55); thud(.15); marimba(pent[0] / 2, 0, .08, 1.2); },
+    win() { [4, 5, 6, 7, 8, 9, 11].forEach((n, k) => setTimeout(() => marimba(pent[n], (k - 3) * .2, .17, 2.2), k * 120)); thud(.2); setTimeout(() => marimba(pent[11] * 2, 0, .06, 2.6), 900); },
+    tap() { tick(.09, 3300, .03); marimba(pent[7], 0, .025, .5); },
+  };
+})();
+
+// ================= state =================
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d', { desynchronized: true });
+const $ = id => document.getElementById(id);
+let L, li = 0, ghosts = [], rec = [], t = 0, state = 'ready';
+let px, py, pressed = [], open = [], scale = 1, dpr = 1;
+let ptr = null, keys = {}, moveSpeed = 0, tpCool = 0, tpCount = 0;
+let qx = 0, qy = 0, rx = 0, ry = 0;   // previous sim position and the interpolated one we draw
+const LEASH = 22;    // the drag target never gets further than this from the dot, so reversing direction answers at once
+const PSPEED = 520;  // finger-steering top speed (keys stay at SPEED): fast enough that the dot keeps up with a normal drag
+let dOpen = [], bAmt = [], trail = [], flash = 0, winT = 0, clock = 0;
+let tipsOn = true, tipNow = null, noteKey = '', pulseOn = false, lastWin = null;
+let bgLayer = null, grainTile = null;
+const P = [], ripples = [];
+let best = {};
+try { best = JSON.parse(localStorage.getItem('echoloop-best') || '{}'); } catch (e) {}
+try { tipsOn = localStorage.getItem('echoloop-tips') !== '0'; } catch (e) {}
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function orbPos(o, tick) {
+  if (o.orbit) { const a = (tick + o.off) / o.period * Math.PI * 2; return [o.cx + Math.cos(a) * o.rad, o.cy + Math.sin(a) * o.rad]; }
+  const ph = (((tick + o.off) % o.period) + o.period) % o.period / o.period;
+  const p = ph < .5 ? ph * 2 : 2 - ph * 2;
+  return [o.x1 + (o.x2 - o.x1) * p, o.y1 + (o.y2 - o.y1) * p];
+}
+const PORTAL_COL = () => [TH.pur, TH.cyan, ORG];
+
+// ================= paper, grain, halftone =================
+function buildPaper() {
+  // rendered at exactly the board's pixel size, so blitting it each frame is a straight 1:1 copy (fast on phones)
+  const cw = canvas.width > 300 ? canvas.width : W * 2, ch = canvas.height > 150 ? canvas.height : H * 2;
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const g = c.getContext('2d'); g.scale(cw / W, ch / H);
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = MODE;
+  const dots = (cx, cy, col, reach, sp) => {
+    g.fillStyle = col;
+    for (let y = 0, row = 0; y < H + sp; y += sp, row++) {
+      for (let x = row % 2 ? sp / 2 : 0; x < W + sp; x += sp) {
+        const r = Math.max(0, 1 - Math.hypot(x - cx, y - cy) / reach) * sp * .5;
+        if (r > .4) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      }
+    }
+  };
+  dots(0, H, TH.halfP, 340, 8);   // pink halftone, bottom left
+  dots(W, 0, TH.halfB, 300, 8);   // cobalt halftone, top right
+  g.strokeStyle = `rgba(${TH.grain},.55)`; g.lineWidth = 1; g.beginPath();   // registration marks
+  [[13, 13], [W - 13, 13], [13, H - 13], [W - 13, H - 13]].forEach(([x, y]) => {
+    g.moveTo(x + 4, y); g.arc(x, y, 4, 0, 7); g.moveTo(x - 8, y); g.lineTo(x + 8, y); g.moveTo(x, y - 8); g.lineTo(x, y + 8);
+  });
+  g.stroke();
+  const gt = document.createElement('canvas'); gt.width = gt.height = 200;
+  const q = gt.getContext('2d');
+  for (let i = 0; i < 2600; i++) {
+    q.fillStyle = `rgba(${TH.grain},${Math.random() * (theme === 'dark' ? .07 : .11)})`;
+    q.fillRect(Math.random() * 200, Math.random() * 200, Math.random() < .88 ? 1 : 2, Math.random() < .88 ? 1 : 2);
+  }
+  grainTile = gt;
+  g.globalCompositeOperation = MODE; g.fillStyle = g.createPattern(gt, 'repeat'); g.fillRect(0, 0, W, H);
+  bgLayer = c;
+}
+function setTheme(name, save) {
+  applyColors(name);
+  document.documentElement.dataset.theme = name;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', PAPER);
+  if (save) { try { localStorage.setItem('echoloop-theme', name); } catch (e) {} }
+  buildPaper();
+  const n = document.createElement('canvas'); n.width = n.height = 160; const q = n.getContext('2d');
+  for (let i = 0; i < 1800; i++) { q.fillStyle = `rgba(${TH.grain},${Math.random() * .1})`; q.fillRect(Math.random() * 160, Math.random() * 160, 1.5, 1.5); }
+  document.documentElement.style.backgroundImage = 'none'; document.body.style.backgroundImage = 'url(' + n.toDataURL() + ')';
+  $('bTheme').innerHTML = name === 'dark'
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  try { if (StatusBar) { StatusBar.setStyle({ style: name === 'dark' ? 'DARK' : 'LIGHT' }).catch(() => {}); StatusBar.setBackgroundColor && StatusBar.setBackgroundColor({ color: PAPER }).catch(() => {}); } } catch (e) {}
+}
+let startTheme = 'light';
+try { startTheme = localStorage.getItem('echoloop-theme') || ''; } catch (e) {}
+if (!THEMES[startTheme]) startTheme = document.documentElement.dataset.theme && THEMES[document.documentElement.dataset.theme] ? document.documentElement.dataset.theme
+  : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+// ================= visual fx =================
+function emit(x, y, n, c, sp = 40, life = 1.2, r = 2.6, lift = 10) {
+  for (let i = 0; i < n && P.length < 420; i++) {
+    const a = Math.random() * 6.283, s = sp * (.25 + Math.random());
+    const l = life * (.6 + Math.random() * .7);
+    P.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - lift, l, m: l, r: r * (.5 + Math.random()),
+      c: Array.isArray(c) ? c[Math.floor(Math.random() * c.length)] : c, sq: Math.random() < .5, rot: Math.random() * 6, rv: (Math.random() - .5) * 4 });
+  }
+}
+function ripple(x, y, c, max = 70, dur = 1.1) { ripples.push({ x, y, c, max, dur, t: 0 }); }
+
+function onButton(i, down) {
+  const b = L.buttons[i], c = BTN_COL[i];
+  if (down) { SND.press(i, b.x); ripple(b.x, b.y, c, 80, 1); emit(b.x, b.y, 14, [c, INK], 55, 1.3); buzz('light'); }
+  else { SND.release(i, b.x); ripple(b.x, b.y, c, 42, .6); }
+}
+function onDoor(i, opening) {
+  const d = L.doors[i], cx = d.x + d.w / 2;
+  if (opening) {
+    SND.doorOpen(cx);
+    for (let k = 0; k < 12; k++) emit(d.x + Math.random() * d.w, d.y + d.h / 2, 1, [INK, YEL], 20, 1.4, 2, 22);
+  } else SND.doorClose(cx);
+}
+function onPortal(p, idx) {
+  const c = PORTAL_COL()[idx % 3];
+  SND.portal(p.b[0]); buzz('medium');
+  ripple(p.a[0], p.a[1], c, 50, .7); ripple(p.b[0], p.b[1], c, 70, 1);
+  emit(p.a[0], p.a[1], 10, [c, INK], 50, 1); emit(p.b[0], p.b[1], 14, [c, INK], 60, 1.2);
+}
+
+// ================= level flow =================
+const worldOf = i => Math.floor(i / PER);
+function load(i) {
+  li = i; L = LEVELS[i]; ghosts = []; P.length = 0; ripples.length = 0; winT = 0; lastWin = null;
+  dOpen = L.doors.map(() => 0); bAmt = L.buttons.map(() => 0);
+  $('overlay').classList.remove('show'); closeMenu();
+  buildChips(); resetRun(); refreshNote(true);
+  try { localStorage.setItem('echoloop-last', String(i)); } catch (e) {}
+}
+function resetRun() {
+  px = L.start[0]; py = L.start[1]; qx = rx = px; qy = ry = py; rec = []; t = 0; state = 'ready'; trail = []; tpCool = 0;
+  computeState(); updateHud();
+}
+function endRun() {
+  while (rec.length < RUN) rec.push(rec[rec.length - 1] || [px, py]);
+  const c = GHOST_COL[ghosts.length % GHOST_COL.length];
+  ghosts.push(rec); SND.loop(); buzz('medium');
+  ripple(px, py, c, 80, 1.1); emit(px, py, 22, [c, INK], 70, 1.4);
+  resetRun();
+}
+function die() {
+  flash = 1; SND.die(); buzz('error');
+  emit(px, py, 26, [INK, PINK, ORG], 90, 1.3);
+  resetRun();
+}
+function win() {
+  state = 'won'; winT = 0;
+  const loops = ghosts.length + 1;
+  const stars = loops <= L.par ? 3 : loops <= L.par + 1 ? 2 : 1;
+  lastWin = { loops, stars };
+  if (!best[li] || loops < best[li].loops) best[li] = { loops, stars };
+  try { localStorage.setItem('echoloop-best', JSON.stringify(best)); } catch (e) {}
+  buildChips(); SND.win(); buzz('success');
+  emit(L.exit[0], L.exit[1], 110, [PINK, BLUE, YEL, GRN, INK], 150, 2.4, 3, 0);
+  for (let k = 0; k < 3; k++) setTimeout(() => ripple(L.exit[0], L.exit[1], GRN, 100 + k * 40, 1.4), k * 220);
+  renderCard(); refreshNote(true);
+  setTimeout(() => { if (state === 'won') $('overlay').classList.add('show'); }, 800);
+}
+function renderCard() {
+  if (!lastWin) return;
+  const { loops, stars } = lastWin, last = li === LEVELS.length - 1;
+  $('card').innerHTML = `<h2>${tr(last ? 'winAll' : 'win')}</h2>
+    <div class="stars">${'&#9733;'.repeat(stars)}${'&#9734;'.repeat(3 - stars)}</div>
+    <p>${loops} ${loopWord(loops)} &middot; ${tr('par')} ${L.par}<br>${stars < 3 ? tr('canYou', { p: L.par }) : tr('perfect')}</p>
+    <div class="row"><button class="btn" id="oRetry">${tr('again')}</button>
+    <button class="btn primary" id="oNext">${tr(last ? 'level1' : 'next')}</button></div>`;
+  $('oRetry').onclick = () => { SND.tap(); load(li); };
+  $('oNext').onclick = () => { SND.tap(); load(last ? 0 : li + 1); };
+}
+function mkChip(i, cls) {
+  const b = document.createElement('button');
+  b.className = 'chip' + (i === li ? ' on' : '') + (best[i] ? ' done' : '') + (cls ? ' ' + cls : '');
+  b.textContent = i + 1; b.onclick = () => { SND.unlock(); SND.tap(); load(i); };
+  return b;
+}
+function buildChips() { $('lvl').textContent = (li + 1) + '/' + LEVELS.length; }
+function openMenu() {
+  $('mTitle').textContent = tr('levels');
+  const body = $('mBody'); body.innerHTML = '';
+  for (let w = 0; w < WORLDS; w++) {
+    const done = Object.keys(best).filter(k => worldOf(+k) === w).length;
+    const h = document.createElement('div'); h.className = 'wtitle';
+    h.innerHTML = `<b>${w + 1} &middot; ${tr('world.' + w)}</b><span>${done}/${PER}</span>`; body.appendChild(h);
+    const g = document.createElement('div'); g.className = 'grid';
+    for (let i = w * PER; i < (w + 1) * PER; i++) g.appendChild(mkChip(i));
+    body.appendChild(g);
+  }
+  $('menu').classList.add('show');
+  const on = body.querySelector('.chip.on'); if (on) on.scrollIntoView({ block: 'center' });
+}
+function closeMenu() { $('menu').classList.remove('show'); }
+let statsText = '';
+function updateHud() {
+  statsText = `${li + 1}/${LEVELS.length} \u00B7 ${tr('loop')} ${ghosts.length + 1} \u00B7 ${tr('par')} ${L.par}` + (best[li] ? ` \u00B7 ${tr('best')} ${best[li].loops}` : '');
+}
+// the note bar above the board: coaching tip while tips are on, otherwise the level's one-line hint
+let noteMode = '';
+// tutorial levels dock the coach under the header; everywhere else the hint floats over the board until you move
+function placeNote() {
+  const dock = tipsOn && (li < 4 || (li >= PER && li % PER === 0)), mode = dock ? 'dock' : 'float', n = $('note');
+  if (mode === noteMode) return;
+  noteMode = mode;
+  if (dock) { $('app').insertBefore(n, $('stage')); n.classList.remove('float', 'hide'); }
+  else { $('stage').appendChild(n); n.classList.add('float'); n.classList.remove('tip'); }
+}
+function refreshNote(force) {
+  if (force) placeNote();
+  const tip = tipsOn ? tipFor() : null; tipNow = tip;
+  const key = tip ? tip.k : (li < PER ? 'hint.' + li : 'hint.w' + worldOf(li));
+  if (key !== noteKey || force) {
+    noteKey = key; $('noteText').textContent = tr(key); if (noteMode === 'dock') $('note').classList.toggle('tip', !!tip);
+  }
+  if (noteMode === 'float') $('note').classList.toggle('hide', !(state === 'ready' && ghosts.length === 0));
+  const pl = !!(tip && tip.loop);
+  if (pl !== pulseOn) { pulseOn = pl; $('bLoop').classList.toggle('pulse', pl); }
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  $('bLang').textContent = lang.toUpperCase();
+  $('bLoopT').textContent = tr('loopNow'); $('bReset').textContent = tr('reset');
+  $('bTips').classList.toggle('off', !tipsOn);
+  $('sLang').textContent = tr('set.lang'); $('sTheme').textContent = tr('set.theme'); $('sTips').textContent = tr('set.tips');
+  updateHud(); refreshNote(true); renderCard();
+  setInstallText();
+  if ($('menu').classList.contains('show')) openMenu();
+}
+
+// ================= simulation (fixed 60Hz, deterministic) =================
+function doorIsOpen(d) {
+  if (d.pulse) return ((t + (d.pulse.off || 0)) % d.pulse.p) < d.pulse.o;
+  const all = d.req.every(i => pressed[i]);
+  return d.inv ? !all : all;
+}
+function computeState() {
+  const pos = [[px, py]];
+  if (t < RUN) for (const g of ghosts) pos.push(g[t]);
+  const prevP = pressed.slice(), prevO = open.slice();
+  pressed = L.buttons.map(b => pos.some(p => Math.hypot(p[0] - b.x, p[1] - b.y) < BR + 4));
+  open = L.doors.map(doorIsOpen);
+  if (state === 'running') {
+    pressed.forEach((p, i) => { if (p !== !!prevP[i]) onButton(i, p); });
+    open.forEach((o, i) => { if (o !== !!prevO[i] && !L.doors[i].pulse) onDoor(i, o); });
+  }
+}
+function collide() {
+  const rects = L.walls.slice();
+  L.doors.forEach((d, i) => { if (!open[i]) rects.push([d.x, d.y, d.w, d.h]); });
+  for (let it = 0; it < 3; it++) for (const [x, y, w, h] of rects) {
+    const cx = clamp(px, x, x + w), cy = clamp(py, y, y + h);
+    const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy);
+    if (d < PR) {
+      if (d > 1e-4) { px = cx + dx / d * PR; py = cy + dy / d * PR; }
+      else {
+        const l = px - x, r = x + w - px, tp = py - y, b = y + h - py, m = Math.min(l, r, tp, b);
+        if (m === l) px = x - PR; else if (m === r) px = x + w + PR; else if (m === tp) py = y - PR; else py = y + h + PR;
+      }
+    }
+  }
+  px = clamp(px, PR, W - PR); py = clamp(py, PR, H - PR);
+}
+function step() {
+  qx = px; qy = py;
+  if (state !== 'running') { moveSpeed = 0; return; }
+  computeState();
+  leash();
+  let vx = 0, vy = 0;
+  const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+  const ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  if (kx || ky) { const n = Math.hypot(kx, ky); vx = kx / n * SPEED * DT; vy = ky / n * SPEED * DT; }
+  else if (ptr) {
+    const dx = ptr.tx - px, dy = ptr.ty - py, d = Math.hypot(dx, dy);
+    if (d > .05) { const s = Math.min(PSPEED * DT, d); vx = dx / d * s; vy = dy / d * s; }
+  }
+  const ox = px, oy = py;
+  px += vx; py += vy; collide(); leash();
+  moveSpeed = Math.min(1, Math.hypot(px - ox, py - oy) / (SPEED * DT));
+  if (tpCool > 0) tpCool--;
+  else for (let k = 0; k < L.portals.length; k++) {
+    const p = L.portals[k];
+    if (Math.hypot(px - p.a[0], py - p.a[1]) < 14) {
+      const sx = p.b[0] - px, sy = p.b[1] - py;
+      px = p.b[0]; py = p.b[1]; qx = px; qy = py; tpCool = 40; tpCount++; trail = [];
+      if (ptr) { ptr.tx += sx; ptr.ty += sy; }   // keep the finger's drag relative to you
+      onPortal(p, k); break;
+    }
+  }
+  rec.push([px, py]); t++;
+  for (const o of L.orbs) {
+    const [x, y] = orbPos(o, t);
+    if (Math.hypot(px - x, py - y) < o.r + PR - 3) { die(); return; }
+  }
+  computeState();
+  if (Math.hypot(px - L.exit[0], py - L.exit[1]) < 24) { win(); return; }
+  if (t >= RUN) endRun();
+}
+
+// ================= input =================
+let boardRect = null;
+function toLogical(e) {
+  const r = boardRect || (boardRect = canvas.getBoundingClientRect());
+  return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+}
+function startIfReady() { if (state === 'ready') { state = 'running'; SND.begin(); } }
+function leash() {
+  if (!ptr) return;
+  const dx = ptr.tx - px, dy = ptr.ty - py, d = Math.hypot(dx, dy);
+  if (d > LEASH) { ptr.tx = px + dx / d * LEASH; ptr.ty = py + dy / d * LEASH; }
+}
+canvas.addEventListener('pointerdown', e => {
+  SND.unlock();
+  if (ptr) return;   // one finger steers; a second touch must not hijack it
+  canvas.setPointerCapture(e.pointerId); boardRect = canvas.getBoundingClientRect();
+  const [x, y] = toLogical(e);
+  // relative drag: the dot never jumps on touch, it only moves by how far the finger moves afterwards
+  ptr = { id: e.pointerId, lx: x, ly: y, tx: px, ty: py };
+  startIfReady(); hideInstall();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  const [x, y] = toLogical(e);
+  ptr.tx += x - ptr.lx; ptr.ty += y - ptr.ly; ptr.lx = x; ptr.ly = y;
+  leash();
+});
+const endPtr = e => { if (ptr && (!e || e.pointerId === ptr.id)) ptr = null; };
+canvas.addEventListener('pointerup', endPtr);
+canvas.addEventListener('pointercancel', endPtr);
+// stop iOS from scrolling / zooming / selecting while playing
+canvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+['touchend', 'click'].forEach(ev => addEventListener(ev, () => SND.unlock(), { passive: true }));
+addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].includes(k)) {
+    SND.unlock(); keys[k] = true; startIfReady(); e.preventDefault();
+  }
+  if (k === 'Enter' || k === ' ') { if (state === 'running') endRun(); e.preventDefault(); }
+  if (k === 'r') load(li);
+  if (k === 'Escape') closeMenu();
+});
+addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+$('bLoop').onclick = () => { if (state === 'running') endRun(); };
+$('bReset').onclick = () => { SND.tap(); load(li); };
+$('bSnd').onclick = () => { const on = SND.toggle(); $('bSnd').classList.toggle('off', !on); if (on) SND.tap(); };
+$('bLang').onclick = () => {
+  lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+  try { localStorage.setItem('echoloop-lang', lang); } catch (e) {}
+  SND.tap(); applyLang();
+};
+$('bTheme').onclick = () => { SND.tap(); setTheme(theme === 'dark' ? 'light' : 'dark', true); };
+$('bMenu').onclick = () => { SND.unlock(); SND.tap(); openMenu(); };
+$('mX').onclick = () => { SND.tap(); closeMenu(); };
+function setTips(on) {
+  tipsOn = on; try { localStorage.setItem('echoloop-tips', on ? '1' : '0'); } catch (e) {}
+  $('bTips').classList.toggle('off', !on); refreshNote(true);
+}
+$('bTips').onclick = () => { SND.tap(); setTips(!tipsOn); };
+$('noteX').onclick = () => setTips(false);
+
+// ================= install prompt (web only: iOS Add to Home Screen, Android install) =================
+let installEvt = null, installSeen = false;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+try { installSeen = localStorage.getItem('echoloop-install') === '1'; } catch (e) {}
+function setInstallText() {
+  $('installText').textContent = installEvt ? tr('install_android') : tr('install_ios');
+  $('installGo').textContent = tr('install_btn');
+  $('installGo').style.display = installEvt ? '' : 'none';
+}
+function showInstall() {
+  if (NATIVE || standalone || installSeen || (!isIOS && !installEvt)) return;
+  setInstallText(); $('install').classList.add('show');
+  installSeen = true; try { localStorage.setItem('echoloop-install', '1'); } catch (e) {}
+}
+function hideInstall() { $('install').classList.remove('show'); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!installSeen) setTimeout(showInstall, 800); });
+$('installX').onclick = hideInstall;
+$('installGo').onclick = () => { if (installEvt) { installEvt.prompt(); installEvt = null; } hideInstall(); };
+if (isIOS) setTimeout(showInstall, 1500);
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ================= rendering =================
+let perfCap = 2, perfN = 0, perfT = 0;   // render-resolution cap; drops automatically if the device can't hold 60fps
+function resize() {
+  const st = $('stage'), w = st.clientWidth, h = st.clientHeight;
+  if (w < 20 || h < 20) return;
+  const s = Math.min(w / W, h / H), d = Math.min(window.devicePixelRatio || 1, perfCap);
+  const cw = Math.round(W * s * d), ch = Math.round(H * s * d);
+  if (cw === canvas.width && ch === canvas.height && d === dpr) return;
+  scale = s; dpr = d; boardRect = null;
+  canvas.style.width = W * s + 'px'; canvas.style.height = H * s + 'px';
+  canvas.width = cw; canvas.height = ch;
+  buildPaper();
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 200));
+if (window.ResizeObserver) new ResizeObserver(resize).observe($('stage'));
+
+function update(dt) {
+  clock += dt;
+  for (let i = 0; i < dOpen.length; i++) dOpen[i] += ((open[i] ? 1 : 0) - dOpen[i]) * (1 - Math.exp(-9 * dt));
+  for (let i = 0; i < bAmt.length; i++) bAmt[i] += ((pressed[i] ? 1 : 0) - bAmt[i]) * (1 - Math.exp(-14 * dt));
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i]; p.l -= dt;
+    if (p.l <= 0) { P.splice(i, 1); continue; }
+    const k = Math.exp(-1.8 * dt); p.vx *= k; p.vy *= k; p.vy += 22 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+  for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t >= ripples[i].dur) ripples.splice(i, 1); }
+  trail.push([px, py]); if (trail.length > 36) trail.shift();
+  if (flash > 0) flash = Math.max(0, flash - dt * 1.6);
+  if (state === 'won') winT += dt;
+  refreshNote(false);
+}
+
+function hatchFor(d) {   // pre-rendered diagonal stripes for one door, cached per theme
+  const key = theme + d.w + 'x' + d.h;
+  if (d._hk === key) return d._hc;
+  const S = 2, c = document.createElement('canvas'); c.width = d.w * S; c.height = d.h * S;
+  const g = c.getContext('2d'); g.scale(S, S); g.strokeStyle = TH.hatch || INK; g.globalAlpha = .55; g.lineWidth = 1.6; g.beginPath();
+  for (let k = -d.h; k < d.w; k += 7) { g.moveTo(k, d.h); g.lineTo(k + d.h, 0); }
+  g.stroke(); d._hk = key; return d._hc = c;
+}
+function star(x, y, R, r, n, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, rad = i % 2 ? r : R; ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); }
+  ctx.closePath();
+}
+function drawGuide() {
+  if (!tipNow || !tipNow.target) return;
+  const tg = tipNow.target === 'exit' ? L.exit : [L.buttons[+tipNow.target[1]].x, L.buttons[+tipNow.target[1]].y];
+  const x = tg[0], y = tg[1];
+  ctx.strokeStyle = PINK; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -clock * 24;
+  ctx.beginPath(); ctx.arc(x, y, 34 + Math.sin(clock * 3) * 3, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  const dir = y > 110 ? -1 : 1, bob = Math.sin(clock * 3.6) * 5, ay = y + dir * (56 + bob);
+  ctx.fillStyle = PINK; ctx.beginPath();
+  ctx.moveTo(x - 2, ay - dir * 9 + 2); ctx.lineTo(x - 11, ay + dir * 7 + 2); ctx.lineTo(x + 7, ay + dir * 7 + 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = INK; ctx.beginPath();
+  ctx.moveTo(x, ay - dir * 9); ctx.lineTo(x - 9, ay + dir * 7); ctx.lineTo(x + 9, ay + dir * 7); ctx.closePath(); ctx.fill();
+}
+function drawPortals() {
+  const cols = PORTAL_COL();
+  L.portals.forEach((p, k) => {
+    const c = cols[k % 3];
+    // entry: a spiral
+    ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let a = 0; a < 12.5; a += .25) { const r = 3 + a * 1.5, ang = a - clock * 3; const x = p.a[0] + Math.cos(ang) * r, y = p.a[1] + Math.sin(ang) * r; a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(p.a[0], p.a[1], 23, 0, 7); ctx.stroke();
+    // exit: a ring with orbiting dots
+    ctx.strokeStyle = c; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(p.b[0], p.b[1], 17, 0, 7); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(p.b[0], p.b[1], 24, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = c;
+    for (let d = 0; d < 3; d++) { const a = clock * 2 + d * 2.094; ctx.beginPath(); ctx.arc(p.b[0] + Math.cos(a) * 24, p.b[1] + Math.sin(a) * 24, 2.6, 0, 7); ctx.fill(); }
+  });
+}
+function drawDoors() {
+  L.doors.forEach((d, i) => {
+    const o = dOpen[i] || 0, cy = d.y + d.h / 2, cx = d.x + d.w / 2, vert = d.h > d.w;
+    const kind = d.pulse ? 'p' : d.inv ? 'i' : 'n';
+    const hh = d.h * (vert ? 1 : 1 - .72 * o), ww = d.w * (vert ? 1 - .72 * o : 1), x0 = cx - ww / 2, y0 = cy - hh / 2;
+    ctx.globalAlpha = 1 - .88 * o;
+    ctx.fillStyle = kind === 'p' ? GRN : kind === 'i' ? ORG : YEL; ctx.fillRect(x0, y0, ww, hh);
+    if (TH.hatch) ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(hatchFor(d), x0, y0, ww, hh);
+    ctx.globalCompositeOperation = MODE;
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, y0 + 1, ww - 2, hh - 2);
+    ctx.globalAlpha = 1;
+    if (o > .05 && !vert) {
+      ctx.setLineDash([3, 6]); ctx.strokeStyle = INK; ctx.globalAlpha = .45 * o; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(d.x + 2, cy); ctx.lineTo(d.x + d.w - 2, cy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    if (d.pulse) { // a little clock: green wedge = open part of the beat, hand = now
+      const ph = ((t + (d.pulse.off || 0)) % d.pulse.p) / d.pulse.p, f = d.pulse.o / d.pulse.p;
+      ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = GRN; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 7, -Math.PI / 2, -Math.PI / 2 + f * 6.283); ctx.closePath(); ctx.fill();
+      const a = -Math.PI / 2 + ph * 6.283; ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8); ctx.stroke();
+    } else {
+      const n = d.req.length;
+      d.req.forEach((bi, k) => {
+        const px_ = vert ? cx : cx + (k - (n - 1) / 2) * 22, py_ = vert ? cy + (k - (n - 1) / 2) * 14 : cy, lit = pressed[bi], r = lit ? 5.5 : 4.2;
+        ctx.fillStyle = BTN_COL[bi]; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath();
+        if (kind === 'i') ctx.rect(px_ - r, py_ - r, r * 2, r * 2); else ctx.arc(px_, py_, r, 0, 7);
+        ctx.fill(); ctx.stroke();
+      });
+    }
+    ctx.globalCompositeOperation = MODE;
+  });
+}
+
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.drawImage(bgLayer, 0, 0);
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  ctx.globalCompositeOperation = MODE; // every ink below overprints the paper, like a real riso drum
+
+  // exit: a printed bullseye
+  const pulse = 1 + Math.sin(clock * 1.8) * .05, ex = L.exit[0], ey = L.exit[1];
+  ctx.fillStyle = GRN; ctx.globalAlpha = .25; ctx.beginPath(); ctx.arc(ex + 2, ey - 2, 24 * pulse, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = GRN; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(ex + 2, ey - 2, 22 * pulse, 0, 7); ctx.stroke();
+  ctx.fillStyle = GRN; ctx.beginPath(); ctx.arc(ex + 2, ey - 2, 8, 0, 7); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ex, ey, 22 * pulse, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(ex, ey, 8, 0, 7); ctx.stroke();
+  ctx.lineWidth = 1.4; ctx.beginPath();
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + clock * .25; ctx.moveTo(ex + Math.cos(a) * 28, ey + Math.sin(a) * 28); ctx.lineTo(ex + Math.cos(a) * 34, ey + Math.sin(a) * 34); }
+  ctx.stroke();
+
+  // walls: key-ink bars with a cobalt under-print knocked off register
+  for (const [x, y, w, h] of L.walls) {
+    ctx.fillStyle = BLUE; ctx.globalAlpha = .6; ctx.beginPath(); ctx.roundRect(x - 2.5, y + 2.5, w, h, 3); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.roundRect(x, y, w, h, 3); ctx.fill();
+  }
+
+  drawPortals();
+
+  // buttons: ink wells that fill when pressed
+  L.buttons.forEach((b, i) => {
+    const c = BTN_COL[i], a = bAmt[i] || 0;
+    ctx.fillStyle = c; ctx.globalAlpha = .16 + a * .62; ctx.beginPath(); ctx.arc(b.x + 2, b.y - 2, BR - 1, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x + 2, b.y - 2, BR, 0, 7); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, 7); ctx.stroke();
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(b.x, b.y, 3 + a * 5, 0, 7); ctx.fill();
+  });
+
+  drawDoors();
+
+  // echoes: each one a misregistered print layer (disc shifted one way, ring the other)
+  ghosts.forEach((g, gi) => {
+    const c = GHOST_COL[gi % GHOST_COL.length], from = Math.max(0, t - 90), to = Math.min(t, RUN - 1);
+    if (to > from) {
+      ctx.strokeStyle = c; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.setLineDash([.1, 8]); ctx.globalAlpha = .7; ctx.beginPath();
+      for (let k = from; k <= to; k += 3) {
+        const jump = k > from && Math.hypot(g[k][0] - g[k - 3][0], g[k][1] - g[k - 3][1]) > 60;
+        k === from || jump ? ctx.moveTo(g[k][0], g[k][1]) : ctx.lineTo(g[k][0], g[k][1]);
+      }
+      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    if (t < RUN) {
+      const p = g[t];
+      ctx.fillStyle = c; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(p[0] + 2.5, p[1] - 2, PR, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(p[0] - 2, p[1] + 2, PR + 3, 0, 7); ctx.stroke();
+    }
+  });
+
+  // spiky stars (hazards)
+  for (const o of L.orbs) {
+    ctx.strokeStyle = INK; ctx.globalAlpha = .22; ctx.lineWidth = 1.2; ctx.setLineDash([2, 7]); ctx.beginPath();
+    if (o.orbit) ctx.arc(o.cx, o.cy, o.rad, 0, 7); else { ctx.moveTo(o.x1, o.y1); ctx.lineTo(o.x2, o.y2); }
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    const [x, y] = orbPos(o, t), rot = clock * .9 + (o.off || 0);
+    ctx.fillStyle = PINK; ctx.globalAlpha = .8; star(x - 2.5, y + 2.5, o.r * 1.3, o.r * .62, 8, rot); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = ORG; star(x, y, o.r * 1.3, o.r * .62, 8, rot); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+
+  // you: a solid cobalt dot, a dotted ink trail, and a pink ring slightly off register
+  for (let i = 0; i < trail.length; i += 3) {
+    const f = i / trail.length;
+    ctx.fillStyle = BLUE; ctx.globalAlpha = f * .6; ctx.beginPath(); ctx.arc(trail[i][0], trail[i][1], 1 + f * 3.2, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = PINK; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(rx + 2, ry + 2, PR + 2.5, 0, 7); ctx.stroke();
+  ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(rx, ry, PR, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = TH.hi; ctx.globalAlpha = .85;
+  ctx.beginPath(); ctx.arc(rx - 3, ry - 3, 2.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = MODE;
+  if (state === 'ready') {
+    ctx.strokeStyle = BLUE; ctx.lineWidth = 1.6; ctx.setLineDash([4, 5]); ctx.lineDashOffset = -clock * 12;
+    ctx.beginPath(); ctx.arc(rx, ry, 19 + Math.sin(clock * 2.6) * 2.5, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  drawGuide();
+
+  // ink ripples
+  for (const r of ripples) {
+    const k = r.t / r.dur, e = 1 - Math.pow(1 - k, 3);
+    ctx.strokeStyle = r.c; ctx.globalAlpha = (1 - k) * .85; ctx.lineWidth = 3 * (1 - k) + .6;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.max * e, 0, 7); ctx.stroke();
+  }
+  // paper confetti
+  for (const p of P) {
+    ctx.globalAlpha = Math.min(1, p.l / p.m) * .9; ctx.fillStyle = p.c; const s = p.r * 1.5;
+    if (p.sq) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot + clock * p.rv); ctx.fillRect(-s, -s, s * 2, s * 2); ctx.restore(); }
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+
+  // timer: a printed ruler, one tick per second, with the remaining time inked in blue
+  const rx0 = 28, rx1 = W - 28, rl = (rx1 - rx0) * (1 - t / RUN);
+  ctx.fillStyle = BLUE; ctx.globalAlpha = state === 'running' ? .9 : .45; ctx.fillRect(rx0, 6, rl, 5); ctx.globalAlpha = 1;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(rx0, 11.5); ctx.lineTo(rx1, 11.5);
+  for (let k = 0; k <= 10; k++) { const x = rx0 + (rx1 - rx0) * k / 10; ctx.moveTo(x, 11.5); ctx.lineTo(x, k % 5 === 0 ? 19 : 15.5); }
+  ctx.stroke();
+
+  // on-board hints (only when the coach is switched off)
+  ctx.textAlign = 'center'; ctx.font = '500 12.5px "IBM Plex Mono",ui-monospace,monospace'; ctx.fillStyle = INK;
+  if (!tipNow && state === 'ready' && ghosts.length === 0 && li === 0) {
+    ctx.globalAlpha = .7 + Math.sin(clock * 2) * .2; ctx.fillText(tr('touch'), W / 2, 548);
+    ctx.globalAlpha = .5; ctx.fillText(tr('keys'), W / 2, 568); ctx.globalAlpha = 1;
+  } else if (!tipNow && state === 'ready' && ghosts.length > 0) {
+    ctx.globalAlpha = .65; ctx.fillText(tr('waits', { n: ghosts.length + 1 }), W / 2, H - 26); ctx.globalAlpha = 1;
+  }
+
+  // paper grain over everything, plus a pink wash when you hit a star
+  ctx.globalCompositeOperation = MODE;
+  ctx.globalCompositeOperation = 'source-over'; ctx.textAlign = 'left'; ctx.font = '500 10.5px "IBM Plex Mono",ui-monospace,monospace';
+  ctx.globalAlpha = .6; ctx.fillStyle = INK; ctx.fillText(statsText, 28, H - 10); ctx.globalAlpha = 1; ctx.globalCompositeOperation = MODE;
+  if (flash > 0) { ctx.fillStyle = PINK; ctx.globalAlpha = flash * .3; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// ================= main loop =================
+let last = 0, acc = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now; acc += dt;
+  while (acc >= DT) { step(); acc -= DT; }
+  const a = acc / DT; rx = qx + (px - qx) * a; ry = qy + (py - qy) * a;   // draw between sim ticks so 90/120Hz screens stay smooth
+  SND.move(state === 'running' ? moveSpeed : 0, px);
+  update(Math.min(dt, .05)); draw();
+  if (clock > 3 && !document.hidden && ++perfN === 90) {
+    if (perfT / perfN > .022 && perfCap > 1) { perfCap = Math.max(1, perfCap - .4); resize(); }
+    perfN = 0; perfT = 0;
+  } else perfT += dt;
+  requestAnimationFrame(frame);
+}
+let startLevel = 0;
+try { startLevel = clamp(parseInt(localStorage.getItem('echoloop-last') || '0', 10) || 0, 0, LEVELS.length - 1); } catch (e) {}
+setTheme(startTheme, false); resize(); load(startLevel); applyLang();
+requestAnimationFrame(n => { last = n; frame(n); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refreshNote(true); });
+</script>
+</body>
+</html>
