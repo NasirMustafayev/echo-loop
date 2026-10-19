@@ -36,7 +36,6 @@ h1{margin:0;font:800 15px/1 var(--display);letter-spacing:.01em;color:var(--ink)
 .icon.off{color:var(--mute)}
 .chip{width:30px;height:30px;font-size:12.5px;flex:none}
 .chip.on{background:var(--blue);color:var(--onblue);box-shadow:2px 2px 0 var(--pink)}
-.chip.done::after{content:"";position:absolute;right:-5px;top:-5px;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid var(--ink)}
 #note{min-height:38px;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;margin:0 3px 6px 0;border:2px solid transparent;border-radius:6px;font-size:11.5px;line-height:1.35;color:var(--mute);font-weight:500;transition:background .3s}
 #note.tip{background:var(--yellow);border-color:var(--ink);color:var(--onyellow);box-shadow:3px 3px 0 var(--blue);transform:rotate(-.35deg)}
 #noteText{flex:1}
@@ -62,7 +61,10 @@ canvas{touch-action:none;box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink)}
 .wtitle{font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:14px 0 8px;display:flex;justify-content:space-between;color:var(--ink)}
 .wtitle span{color:var(--mute);font-weight:500}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.grid .chip{width:100%;height:38px;font-size:13px}
+.grid .chip{width:100%;height:42px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;line-height:1}
+.grid .chip .num{font:600 12.5px/1 var(--mono)}
+.grid .chip .stars{font:500 9.5px/10px system-ui,sans-serif;letter-spacing:.7px;min-height:10px;color:var(--pink);white-space:nowrap}
+.grid .chip.on .stars{color:var(--yellow)}
 button.btn{font:600 12.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:14px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
 button.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
 button.btn.primary{background:var(--blue);color:var(--onblue);box-shadow:3px 3px 0 var(--pink)}
@@ -130,7 +132,7 @@ let INK, BLUE, PINK, YEL, GRN, ORG, PAPER, MODE, BTN_COL, GHOST_COL;
 function applyColors(name) {
   theme = name; TH = THEMES[name];
   INK = TH.ink; BLUE = TH.blue; PINK = TH.pink; YEL = TH.yel; GRN = TH.grn; ORG = TH.org; PAPER = TH.paper; MODE = TH.mode;
-  BTN_COL = [PINK, TH.amber, GRN, TH.pur];
+  BTN_COL = [PINK, TH.amber, GRN, TH.pur, TH.cyan, ORG];
   GHOST_COL = [PINK, TH.amber, GRN, ORG, TH.pur, TH.cyan];
 }
 applyColors('light');
@@ -144,6 +146,7 @@ const I18N = {
     canYou: 'can you do it in {p}?', perfect: 'perfect',
     install_ios: 'Tip: tap Share, then “Add to Home Screen” to play full-screen.', install_android: 'Install Echo Loop to play full-screen, even offline.', install_btn: 'Install',
     'world.0': 'Basics', 'world.1': 'Clockwork', 'world.2': 'Orbit', 'world.3': 'Portals', 'world.4': 'Reverse',
+    'world.5': 'Order', 'world.6': 'Parity', 'world.7': 'Synthesis', 'world.8': 'Labyrinth', 'world.9': 'Blackout',
     'hint.0': 'Stand on the circle. Your echo holds the door.',
     'hint.1': 'Each echo opens the way for the next.',
     'hint.2': 'This door needs both circles pressed at once.',
@@ -158,10 +161,40 @@ const I18N = {
     'hint.w2': 'Stars circle around fixed points. Watch the rhythm.',
     'hint.w3': 'Step into a spiral to come out of its twin ring.',
     'hint.w4': 'Orange doors shut while their circle is pressed.',
+    'hint.w5': 'A sequence door reads the order of presses. Step on its plates in order.',
+    'hint.w6': 'A switch flips its door on every visit. Odd open, even closed; timing is everything.',
+    'hint.50': 'One order can open more than one door. Wait for the echo, then keep the order going.',
+    'hint.51': 'One press order can open several doors. Find the order that satisfies all of them.',
+    'hint.52': 'The same echo plate must be stepped on twice, with your press between.',
+    'hint.53': 'Open the outer vault, then record the inner sequence.',
+    'hint.54': 'Two doors, opposite orders. The middle plate is the hinge.',
+    'hint.55': 'Every plate is echo-only. Program the route, then follow the score.',
+    'hint.56': 'A solo maze. Read the colored order from the doors.',
+    'hint.57': 'All three locks can share one sequence, if you read the cycle.',
+    'hint.58': 'Stack two echoes on the first plate before the second plate can count.',
+    'hint.59': 'Four doors, one cyclic order. The first plate is also the last.',
+    'hint.60': 'One visit flips the door open. Send an echo through.',
+    'hint.61': 'Two visits: the first door opens, the second door waits.',
+    'hint.62': 'Three flips, three windows. Move only when the next door is open.',
+    'hint.63': 'Loop the echo through both portals. Each circuit flips the switch once.',
+    'hint.64': 'The switch closes the entrance and opens the exit at the same moment.',
+    'hint.65': 'Three doors, two switches. The third door wants the first switch free.',
+    'hint.66': 'Two airlocks, two switches. Let the first echo carry you into the second.',
+    'hint.67': 'A switch opens the first door; a sequence opens the second.',
+    'hint.68': 'The switch is behind one portal; your route is behind the other.',
+    'hint.69': 'Four doors, four windows. Let each switch return before the next door.',
     'tip.w1': 'New: green striped gates open and close on their own. Wait in a safe spot, then slip through while the gate is open.',
     'tip.w2': 'New: stars now orbit fixed points. Watch their rhythm and cross when the path is clear.',
     'tip.w3': 'New: step on a spiral and you come out of its twin ring. Your echoes use portals too.',
     'tip.w4': 'New: orange doors close while their circle is pressed and open when it is free. Let an echo stand there, then step away.',
+    'tip.w5': 'New: sequence doors open only when their colored plates are pressed in the order shown. A wrong step resets the lock.',
+    'tip.w6': 'New: toggle switches. Every step onto a switch flips its linked door. Count visits and pass during the right parity.',
+    'hint.w7': 'Order and parity share one machine. Solve the switch state and the press order together.',
+    'hint.w8': 'Portals turn the board into a circuit. Watch where the echo comes out.',
+    'hint.w9': 'Everything at once. The last doors do not forgive a missed window.',
+    'tip.w7': 'New: sequence locks and parity switches can share a level. One echo can open a door and set the next one in the same run.',
+    'tip.w8': 'New: portal labyrinths. Your echo can cross the wall through a portal; your route has to follow the same circuit.',
+    'tip.w9': 'Final world: pulse gates, orange doors, hazards, switches and sequences together. Keep the whole timeline in your head.',
     'tip.0.start': 'Touch and drag anywhere to move. Your blue dot follows your finger.',
     'tip.0.walk': 'Walk onto the colored circle and stay on it.',
     'tip.0.loop': 'Now tap “Loop now”. Your run becomes an echo.',
@@ -189,6 +222,7 @@ const I18N = {
     canYou: 'sən {p} dövrəyə çata bilərsən?', perfect: 'mükəmməl',
     install_ios: 'İpucu: Paylaş düyməsinə toxun, sonra “Ana ekrana əlavə et” seç — tam ekranda oynayacaqsan.', install_android: 'Echo Loop-u quraşdır: tam ekranda və internetsiz oynaya bilərsən.', install_btn: 'Quraşdır',
     'world.0': 'Əsaslar', 'world.1': 'Saat mexanizmi', 'world.2': 'Orbit', 'world.3': 'Portallar', 'world.4': 'Tərs',
+    'world.5': 'Sıra', 'world.6': 'Paritet', 'world.7': 'Sintez', 'world.8': 'Labirint', 'world.9': 'Qaranlıq',
     'hint.0': 'Dairənin üstündə dur. Əks-sədan qapını tutacaq.',
     'hint.1': 'Hər əks-səda növbətisinə yol açır.',
     'hint.2': 'Bu qapı üçün hər iki dairə eyni anda basılı olmalıdır.',
@@ -203,10 +237,40 @@ const I18N = {
     'hint.w2': 'Ulduzlar sabit nöqtələrin ətrafında fırlanır. Ritmi izlə.',
     'hint.w3': 'Spiralın içinə gir, ikiz halqadan çıx.',
     'hint.w4': 'Narıncı qapılar dairə basılı olanda bağlanır.',
+    'hint.w5': 'Ardıcıllıq qapısı basmaların sırasını oxuyur. Lövhələrə sıra ilə bas.',
+    'hint.w6': 'Hər gəliş açarı çevirir. Tək açıq, cüt bağlı; hər şey vaxtdan asılıdır.',
+    'hint.50': 'Bir sıra birdən çox qapını aça bilər. Əks-sədanı gözlə, sonra sıranı davam etdir.',
+    'hint.51': 'Bir basma sırası bir neçə qapını aça bilər. Hamısını ödəyən sıranı tap.',
+    'hint.52': 'Eyni əks-səda lövhəsinə iki dəfə basılmalıdır; arasında sən basmalısan.',
+    'hint.53': 'Xarici anbarı aç, sonra daxili ardıcıllığı yaz.',
+    'hint.54': 'İki qapı, əks sıralar. Orta lövhə menteşədir.',
+    'hint.55': 'Bütün lövhələr yalnız əks-sədalar üçündür. Marşrutu proqramlaşdır, sonra izlə.',
+    'hint.56': 'Tək oyunçu labirinti. Rəng sırasını qapılardan oxu.',
+    'hint.57': 'Üç qıfıl da bir ardıcıllığı bölüşə bilər, dövrəni oxu.',
+    'hint.58': 'İkinci lövhə sayılmazdan əvvəl birinciyə iki əks-səda yığ.',
+    'hint.59': 'Dörd qapı, bir dövri sıra. Birinci lövhə həm də sonuncudur.',
+    'hint.60': 'Bir gəliş qapını açır. Bir əks-səda göndər.',
+    'hint.61': 'İki gəliş: birinci qapı açılır, ikinci gözləyir.',
+    'hint.62': 'Üç çevirmə, üç pəncərə. Yalnız növbəti qapı açıq olanda hərəkət et.',
+    'hint.63': 'Əks-sədanı iki portaldan dövrəyə sal. Hər dövrə açarı bir dəfə çevirir.',
+    'hint.64': 'Açar girişi bağlayır və çıxışı eyni anda açır.',
+    'hint.65': 'Üç qapı, iki açar. Üçüncü qapı birinci açarın boş olmasını istəyir.',
+    'hint.66': 'İki şlüz, iki açar. Birinci əks-səda səni ikinciyə aparsın.',
+    'hint.67': 'Açar birinci qapını, ardıcıllıq ikincini açır.',
+    'hint.68': 'Açar bir portalın arxasında, sənin yolun digərinin arxasındadır.',
+    'hint.69': 'Dörd qapı, dörd pəncərə. Hər açar növbəti qapıdan əvvəl geri qayıtmalıdır.',
     'tip.w1': 'Yeni: yaşıl zolaqlı qapılar özləri açılıb bağlanır. Təhlükəsiz yerdə gözlə, qapı açıq olanda keç.',
     'tip.w2': 'Yeni: ulduzlar indi sabit nöqtələrin ətrafında fırlanır. Ritmi izlə və yol boş olanda keç.',
     'tip.w3': 'Yeni: spiralın üstünə bas, ikiz halqadan çıxacaqsan. Əks-sədaların da portallardan istifadə edir.',
     'tip.w4': 'Yeni: narıncı qapılar dairə basılı olanda bağlanır, boş olanda açılır. Əks-sədanı orada dayandır, sonra kənara çək.',
+    'tip.w5': 'Yeni: ardıcıllıq qapıları yalnız rəngli lövhələr göstərilən sıra ilə basılanda açılır. Səhv addım qıfılı sıfırlayır.',
+    'tip.w6': 'Yeni: açar lövhələri. Hər gəliş bağlı qapını çevirir. Gəlişləri say və düz paritetdə keç.',
+    'hint.w7': 'Sıra və paritet bir maşındadır. Açar vəziyyətini və basma sırasını birlikdə həll et.',
+    'hint.w8': 'Portallar taxtanı dövrəyə çevirir. Əks-sədanın haradan çıxdığına bax.',
+    'hint.w9': 'Hər şey bir yerdə. Son qapılar buraxılmış pəncərəni bağışlamır.',
+    'tip.w7': 'Yeni: ardıcıllıq qıfılları və paritet açarları bir səviyyədə ola bilər. Bir əks-səda qapını açıb növbətini quraşdıra bilər.',
+    'tip.w8': 'Yeni: portal labirintləri. Əks-sədan divarı portaldan keçə bilər; sənin yolun da eyni dövrəni izləməlidir.',
+    'tip.w9': 'Son dünya: nəbz qapıları, narıncı qapılar, təhlükələr, açarlar və ardıcıllıqlar bir yerdə. Bütün xronologiyanı yadda saxla.',
     'tip.0.start': 'İstənilən yerə toxun və sürüşdür. Mavi nöqtə barmağını izləyir.',
     'tip.0.walk': 'Rəngli dairənin üstünə get və orada dayan.',
     'tip.0.loop': 'İndi “Dövrəni bitir” düyməsinə bas. Gedişin əks-sədaya çevrilir.',
@@ -234,6 +298,7 @@ const I18N = {
     canYou: 'сможешь за {p}?', perfect: 'идеально',
     install_ios: 'Совет: нажми «Поделиться», затем «На экран “Домой”» — игра откроется на весь экран.', install_android: 'Установи Echo Loop: игра откроется на весь экран и будет работать офлайн.', install_btn: 'Установить',
     'world.0': 'Основы', 'world.1': 'Часовой механизм', 'world.2': 'Орбита', 'world.3': 'Порталы', 'world.4': 'Наоборот',
+    'world.5': 'Порядок', 'world.6': 'Чётность', 'world.7': 'Синтез', 'world.8': 'Лабиринт', 'world.9': 'Затмение',
     'hint.0': 'Встань на кружок. Твоё эхо удержит дверь.',
     'hint.1': 'Каждое эхо открывает путь следующему.',
     'hint.2': 'Эта дверь требует нажать оба кружка одновременно.',
@@ -248,10 +313,40 @@ const I18N = {
     'hint.w2': 'Звёзды кружат вокруг неподвижных точек. Следи за ритмом.',
     'hint.w3': 'Войди в спираль — выйдешь из парного кольца.',
     'hint.w4': 'Оранжевые двери закрываются, пока кружок нажат.',
+    'hint.w5': 'Дверь-последовательность читает порядок нажатий. Наступай на плиты по порядку.',
+    'hint.w6': 'Каждое посещение переключателя меняет дверь. Нечёт — открыто, чёт — закрыто; всё решает момент.',
+    'hint.50': 'Один порядок может открыть несколько дверей. Дождись эха и продолжи порядок.',
+    'hint.51': 'Один порядок нажатий может открыть несколько дверей. Найди порядок, подходящий всем.',
+    'hint.52': 'На одну и ту же плиту эха нужно наступить дважды, а между этим — твой шаг.',
+    'hint.53': 'Открой внешнее хранилище, затем запиши внутреннюю последовательность.',
+    'hint.54': 'Две двери, обратные порядки. Средняя плита — шарнир.',
+    'hint.55': 'Все плиты только для эха. Запрограммируй маршрут и следуй партитуре.',
+    'hint.56': 'Одиночный лабиринт. Прочитай цветной порядок по дверям.',
+    'hint.57': 'Все три замка могут разделить одну последовательность, если прочитать цикл.',
+    'hint.58': 'Поставь два эха на первую плиту, прежде чем вторая начнёт считаться.',
+    'hint.59': 'Четыре двери, один циклический порядок. Первая плита — также последняя.',
+    'hint.60': 'Одно посещение открывает дверь. Отправь эхо.',
+    'hint.61': 'Два посещения: первая дверь открывается, вторая ждёт.',
+    'hint.62': 'Три переключения, три окна. Двигайся, только когда следующая дверь открыта.',
+    'hint.63': 'Зацикли эхо через оба портала. Каждый круг переключает рычаг один раз.',
+    'hint.64': 'Рычаг закрывает вход и открывает выход одновременно.',
+    'hint.65': 'Три двери, два рычага. Третьей двери нужен первый рычаг свободным.',
+    'hint.66': 'Два шлюза, два рычага. Первое эхо должно провести тебя во второй.',
+    'hint.67': 'Рычаг открывает первую дверь, последовательность — вторую.',
+    'hint.68': 'Рычаг за одним порталом, твой маршрут — за другим.',
+    'hint.69': 'Четыре двери, четыре окна. Каждый рычаг должен вернуться до следующей двери.',
     'tip.w1': 'Новое: зелёные полосатые ворота сами открываются и закрываются. Подожди в безопасном месте и проскочи, пока открыто.',
     'tip.w2': 'Новое: звёзды теперь кружат вокруг неподвижных точек. Следи за ритмом и пересекай, когда путь свободен.',
     'tip.w3': 'Новое: встань на спираль — выйдешь из парного кольца. Твои эхо тоже пользуются порталами.',
     'tip.w4': 'Новое: оранжевые двери закрываются, пока кружок нажат, и открываются, когда он свободен. Пусть эхо постоит на нём, а потом отойдёт.',
+    'tip.w5': 'Новое: двери-последовательности открываются, только когда цветные плиты нажаты в показанном порядке. Неверный шаг сбрасывает замок.',
+    'tip.w6': 'Новое: рычаги-переключатели. Каждое нажатие переключает связанную дверь. Считай посещения и проходи при нужной чётности.',
+    'hint.w7': 'Порядок и чётность в одной машине. Решай состояние рычагов и порядок нажатий вместе.',
+    'hint.w8': 'Порталы превращают поле в цепь. Следи, откуда выйдет эхо.',
+    'hint.w9': 'Всё сразу. Последние двери не прощают пропущенного окна.',
+    'tip.w7': 'Новое: замки-последовательности и рычаги чётности могут быть в одном уровне. Одно эхо может открыть дверь и подготовить следующую.',
+    'tip.w8': 'Новое: портальные лабиринты. Эхо может пройти сквозь стену через портал; твой маршрут должен следовать той же цепи.',
+    'tip.w9': 'Последний мир: импульсные ворота, оранжевые двери, опасности, рычаги и последовательности вместе. Держи в голове всю хронологию.',
     'tip.0.start': 'Касайся экрана и води пальцем. Синяя точка следует за пальцем.',
     'tip.0.walk': 'Встань на цветной кружок и оставайся на нём.',
     'tip.0.loop': 'Теперь нажми «Завершить круг». Твой забег станет эхом.',
@@ -282,6 +377,7 @@ function tr(k, v) {
   if (v) for (const x in v) s = s.replace('{' + x + '}', v[x]);
   return s;
 }
+function hasTr(k) { return !!((I18N[lang] && I18N[lang][k]) || I18N.en[k]); }
 function loopWord(n) {
   if (lang === 'ru') { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'круг' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'круга' : 'кругов'; }
   if (lang === 'az') return 'dövrə';
@@ -309,7 +405,7 @@ function build(s) {
     if (d) doors.push(Object.assign({ x: gx, y, w: gw, h: 16 }, d));
     rows.push({ y, cx: gx + gw / 2 });
   });
-  const L = { par: s.par, start: s.start || [180, 605], exit: s.exit || [180, 55], walls, doors, buttons: s.buttons || [], orbs: s.orbs || [], portals: s.portals || [], rows };
+  const L = { par: s.par, name: s.name || '', start: s.start || [180, 605], exit: s.exit || [180, 55], walls, doors, buttons: s.buttons || [], orbs: s.orbs || [], portals: s.portals || [], rows };
   L.sol = s.sol || (s.order ? autoSol(rows, L.buttons, L.exit, s.order) : null);
   return L;
 }
@@ -433,8 +529,246 @@ const LEVELS = [
     portals: [{ a: [180, 430], b: [180, 300] }], buttons: [{ x: 50, y: 570 }, { x: 310, y: 570 }],
     orbs: [H_(465, 20, 340, 280), O_(180, 183, 40, 200)],
     sol: [[[50, 570], { w: 220 }, [100, 600]], [[310, 570]], [[180, 530], [180, 470], { tp: [180, 430] }, [180, 290], [180, 200], [180, 170], [180, 55]]] }),
+
+  // ---- World 6: Order (a door opens only when its plates are stepped on in sequence) ----
+  build({ name: 'First Order', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 2] }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 180, y: 520 }, { x: 300, y: 520 }] }),
+  build({ name: 'Shared Order', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16], [0, 150, 110, 16], [250, 150, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 2] }, { x: 110, y: 150, w: 140, h: 16, seq: [0, 2] }],
+    buttons: [{ x: 60, y: 520 }, { x: 180, y: 520, echoOnly: true }, { x: 300, y: 520 }] }),
+  build({ name: 'Reverse Order', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 0] }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 300, y: 520 }] }),
+  build({ name: 'Vault Order', par: 3, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 300, w: 140, h: 16, seq: [2, 3] }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 300, y: 520 }, { x: 60, y: 380, echoOnly: true }, { x: 300, y: 380 }] }),
+  build({ name: 'Two Orders', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1, 2] }, { x: 110, y: 300, w: 140, h: 16, seq: [2, 1, 0] }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 180, y: 520 }, { x: 300, y: 520 }] }),
+  build({ name: 'Echo Score', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 250, 110, 16], [250, 250, 110, 16], [0, 150, 110, 16], [250, 150, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 250, w: 140, h: 16, seq: [1, 2] }, { x: 110, y: 150, w: 140, h: 16, seq: [0, 2] }],
+    buttons: [{ x: 50, y: 520, echoOnly: true }, { x: 310, y: 520, echoOnly: true }, { x: 180, y: 340, echoOnly: true }],
+    portals: [{ a: [320, 560], b: [180, 380] }] }),
+  build({ name: 'Long Order', par: 1, start: [50, 600], exit: [180, 55],
+    walls: [[0, 480, 110, 16], [250, 480, 110, 16], [0, 360, 110, 16], [250, 360, 110, 16], [0, 240, 110, 16], [250, 240, 110, 16], [0, 120, 110, 16], [250, 120, 110, 16]],
+    doors: [{ x: 110, y: 480, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 360, w: 140, h: 16, seq: [1, 2] },
+      { x: 110, y: 240, w: 140, h: 16, seq: [2, 3] }, { x: 110, y: 120, w: 140, h: 16, seq: [3, 4] }],
+    buttons: [{ x: 50, y: 560 }, { x: 310, y: 560 }, { x: 310, y: 420 }, { x: 50, y: 300 }, { x: 180, y: 180 }] }),
+  build({ name: 'Overlap', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16], [0, 150, 110, 16], [250, 150, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 2] }, { x: 110, y: 150, w: 140, h: 16, seq: [2, 0] }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 180, y: 520 }, { x: 300, y: 520 }] }),
+  build({ name: 'Weighted Order', par: 4, start: [50, 600], exit: [180, 55],
+    walls: [[0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 300, w: 140, h: 16, seq: [0, 1] }],
+    buttons: [{ x: 60, y: 520, need: 2 }, { x: 300, y: 520, echoOnly: true }] }),
+  build({ name: 'Final Order', par: 2, start: [180, 600], exit: [180, 55],
+    walls: [[0, 480, 110, 16], [250, 480, 110, 16], [0, 360, 110, 16], [250, 360, 110, 16], [0, 240, 110, 16], [250, 240, 110, 16], [0, 120, 110, 16], [250, 120, 110, 16]],
+    doors: [{ x: 110, y: 480, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 360, w: 140, h: 16, seq: [1, 2] },
+      { x: 110, y: 240, w: 140, h: 16, seq: [2, 3] }, { x: 110, y: 120, w: 140, h: 16, seq: [3, 0] }],
+    buttons: [{ x: 50, y: 560, echoOnly: true }, { x: 150, y: 560 }, { x: 250, y: 560 }, { x: 330, y: 560 }] }),
+  // ---- World 7: Parity (every visit flips a switch; doors follow parity, not pressure) ----
+  build({ name: 'First Flip', par: 2, start: [180, 600], exit: [180, 55],
+    walls: [[0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 300, w: 140, h: 16, flip: 0 }],
+    buttons: [{ x: 180, y: 500, toggle: true, echoOnly: true }] }),
+  build({ name: 'Double Flip', par: 2, start: [180, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, flip: 0 }, { x: 110, y: 300, w: 140, h: 16, flip: 0, flipInv: true }],
+    buttons: [{ x: 180, y: 520, toggle: true, echoOnly: true }] }),
+  build({ name: 'Three Windows', par: 2, start: [180, 600], exit: [180, 55],
+    walls: [[0, 480, 110, 16], [250, 480, 110, 16], [0, 360, 110, 16], [250, 360, 110, 16], [0, 240, 110, 16], [250, 240, 110, 16]],
+    doors: [{ x: 110, y: 480, w: 140, h: 16, flip: 0 }, { x: 110, y: 360, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 240, w: 140, h: 16, flip: 0 }],
+    buttons: [{ x: 180, y: 540, toggle: true, echoOnly: true }] }),
+  build({ name: 'Portal Clock', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 250, 110, 16], [250, 250, 110, 16]],
+    doors: [{ x: 110, y: 250, w: 140, h: 16, flip: 0 }],
+    buttons: [{ x: 60, y: 500, toggle: true, echoOnly: true }],
+    portals: [{ a: [60, 560], b: [300, 420] }, { a: [300, 360], b: [60, 380] }] }),
+  build({ name: 'Airlock', par: 2, start: [180, 600], exit: [180, 55],
+    walls: [[0, 350, 110, 16], [250, 350, 110, 16], [0, 250, 110, 16], [250, 250, 110, 16]],
+    doors: [{ x: 110, y: 350, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 250, w: 140, h: 16, flip: 0 }],
+    buttons: [{ x: 180, y: 300, toggle: true, echoOnly: true }] }),
+  build({ name: 'Parity Ladder', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16], [0, 150, 110, 16], [250, 150, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, flip: 0 }, { x: 110, y: 300, w: 140, h: 16, flip: 1 }, { x: 110, y: 150, w: 140, h: 16, flip: 0, flipInv: true }],
+    buttons: [{ x: 60, y: 520, toggle: true, echoOnly: true }, { x: 300, y: 520, toggle: true, echoOnly: true }] }),
+  build({ name: 'Switchback', par: 3, start: [180, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 440, 110, 16], [250, 440, 110, 16],
+      [0, 320, 110, 16], [250, 320, 110, 16], [0, 240, 110, 16], [250, 240, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 440, w: 140, h: 16, flip: 0 },
+      { x: 110, y: 320, w: 140, h: 16, flip: 1, flipInv: true }, { x: 110, y: 240, w: 140, h: 16, flip: 1 }],
+    buttons: [{ x: 180, y: 480, toggle: true, echoOnly: true }, { x: 180, y: 280, toggle: true, echoOnly: true }] }),
+  build({ name: 'Clockwork Order', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, flip: 0 }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 2] }],
+    buttons: [{ x: 60, y: 520, toggle: true, echoOnly: true }, { x: 180, y: 520, echoOnly: true }, { x: 300, y: 520, echoOnly: true }] }),
+  build({ name: 'Remote Flip', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[0, 250, 110, 16], [250, 250, 110, 16]],
+    doors: [{ x: 110, y: 250, w: 140, h: 16, flip: 0 }],
+    buttons: [{ x: 180, y: 400, toggle: true, echoOnly: true }],
+    portals: [{ a: [60, 560], b: [180, 420] }, { a: [320, 560], b: [300, 420] }] }),
+  build({ name: 'Final Parity', par: 2, start: [60, 600], exit: [180, 55],
+    walls: [[0, 480, 110, 16], [250, 480, 110, 16], [0, 360, 110, 16], [250, 360, 110, 16],
+      [0, 240, 110, 16], [250, 240, 110, 16], [0, 120, 110, 16], [250, 120, 110, 16]],
+    doors: [{ x: 110, y: 480, w: 140, h: 16, flip: 0 }, { x: 110, y: 360, w: 140, h: 16, flip: 1 },
+      { x: 110, y: 240, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 120, w: 140, h: 16, flip: 1, flipInv: true }],
+    buttons: [{ x: 60, y: 540, toggle: true, echoOnly: true }, { x: 300, y: 540, toggle: true, echoOnly: true }] }),
+  // ---- World 8: Synthesis (order and parity share the same room) ----
+  build({ name: 'Closing Door', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 2] }],
+    buttons: [{ x: 60, y: 520, toggle: true, echoOnly: true }, { x: 180, y: 520, echoOnly: true }, { x: 300, y: 520, echoOnly: true }] }),
+  build({ name: 'Airlock Order', par: 3, start: [180, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 440, 110, 16], [250, 440, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 440, w: 140, h: 16, flip: 0 }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 2] }],
+    buttons: [{ x: 180, y: 480, toggle: true, echoOnly: true }, { x: 60, y: 380, echoOnly: true }, { x: 300, y: 380, echoOnly: true }] }),
+  build({ name: 'Locked Loop', par: 2, start: [60, 600], exit: [180, 55],
+    walls: [[0, 480, 110, 16], [250, 480, 110, 16], [0, 380, 110, 16], [250, 380, 110, 16], [0, 250, 110, 16], [250, 250, 110, 16]],
+    doors: [{ x: 110, y: 480, w: 140, h: 16, flip: 0 }, { x: 110, y: 380, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 250, w: 140, h: 16, seq: [1, 2] }],
+    buttons: [{ x: 60, y: 540, toggle: true, echoOnly: true }, { x: 180, y: 540, echoOnly: true }, { x: 300, y: 540, echoOnly: true }] }),
+  build({ name: 'Three Relays', par: 3, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16], [0, 150, 110, 16], [250, 150, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 300, w: 140, h: 16, flip: 2 }, { x: 110, y: 150, w: 140, h: 16, flip: 3 }],
+    buttons: [{ x: 50, y: 520, echoOnly: true }, { x: 150, y: 520, echoOnly: true }, { x: 250, y: 380, toggle: true, echoOnly: true }, { x: 350, y: 380, toggle: true, echoOnly: true }] }),
+  build({ name: 'Pulse and Order', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, pulse: { p: 180, o: 100 } }, { x: 110, y: 300, w: 140, h: 16, seq: [0, 1] }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 180, y: 520, echoOnly: true }] }),
+  build({ name: 'Weighted Clock', par: 4, start: [180, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, flip: 0 }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 2] }],
+    buttons: [{ x: 180, y: 520, toggle: true, echoOnly: true, need: 2 }, { x: 60, y: 520, echoOnly: true }, { x: 300, y: 520, echoOnly: true }] }),
+  build({ name: 'Cascade', par: 3, start: [180, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 440, 110, 16], [250, 440, 110, 16], [0, 320, 110, 16], [250, 320, 110, 16], [0, 200, 110, 16], [250, 200, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 440, w: 140, h: 16, flip: 0 },
+      { x: 110, y: 320, w: 140, h: 16, flip: 1 }, { x: 110, y: 200, w: 140, h: 16, seq: [2, 3] }],
+    buttons: [{ x: 180, y: 480, toggle: true, echoOnly: true }, { x: 180, y: 380, toggle: true, echoOnly: true }, { x: 60, y: 380, echoOnly: true }, { x: 300, y: 380, echoOnly: true }] }),
+  build({ name: 'Two Clocks', par: 3, start: [60, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16], [0, 150, 110, 16], [250, 150, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, flip: 0 }, { x: 110, y: 300, w: 140, h: 16, flip: 1 }, { x: 110, y: 150, w: 140, h: 16, seq: [2, 3] }],
+    buttons: [{ x: 60, y: 520, toggle: true, echoOnly: true }, { x: 300, y: 380, toggle: true, echoOnly: true }, { x: 180, y: 520, echoOnly: true }, { x: 180, y: 380, echoOnly: true }] }),
+  build({ name: 'Split Sequence', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 250, w: 172, h: 16, seq: [0, 1] }, { x: 188, y: 150, w: 172, h: 16, flip: 2 }],
+    buttons: [{ x: 60, y: 400, echoOnly: true }, { x: 300, y: 380, echoOnly: true }, { x: 300, y: 440, toggle: true, echoOnly: true }],
+    portals: [{ a: [60, 320], b: [300, 320] }] }),
+  build({ name: 'Synthesis', par: 3, start: [180, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 440, 110, 16], [250, 440, 110, 16],
+      [0, 320, 110, 16], [250, 320, 110, 16], [0, 200, 110, 16], [250, 200, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 440, w: 140, h: 16, flip: 0 },
+      { x: 110, y: 320, w: 140, h: 16, seq: [1, 2] }, { x: 110, y: 200, w: 140, h: 16, flip: 3 }],
+    buttons: [{ x: 180, y: 480, toggle: true, echoOnly: true }, { x: 60, y: 380, echoOnly: true }, { x: 300, y: 380, echoOnly: true }, { x: 180, y: 420, toggle: true, echoOnly: true }] }),
+  // ---- World 9: Labyrinth (portals turn the board into a circuit) ----
+  build({ name: 'Split Airlock', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 350, w: 172, h: 16, flip: 0, flipInv: true }, { x: 188, y: 250, w: 172, h: 16, flip: 0 }],
+    buttons: [{ x: 300, y: 300, toggle: true, echoOnly: true }],
+    portals: [{ a: [60, 560], b: [300, 420] }] }),
+  build({ name: 'Twin Sequence', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 300, w: 172, h: 16, seq: [0, 1] }, { x: 188, y: 150, w: 172, h: 16, flip: 2 }],
+    buttons: [{ x: 60, y: 400, echoOnly: true }, { x: 300, y: 380, echoOnly: true }, { x: 60, y: 280, toggle: true, echoOnly: true }],
+    portals: [{ a: [120, 520], b: [300, 520] }, { a: [340, 440], b: [60, 440] }] }),
+  build({ name: 'Portal Vault', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640], [220, 320, 40, 16], [340, 320, 20, 16], [220, 320, 16, 180], [220, 500, 140, 16]],
+    doors: [{ x: 260, y: 320, w: 80, h: 16, seq: [0, 1] }],
+    buttons: [{ x: 260, y: 420, echoOnly: true }, { x: 340, y: 420, echoOnly: true }],
+    portals: [{ a: [60, 560], b: [300, 460] }] }),
+  build({ name: 'Portal Relay', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 300, w: 172, h: 16, seq: [0, 1] }, { x: 188, y: 150, w: 172, h: 16, seq: [2, 3] }],
+    buttons: [{ x: 60, y: 400, echoOnly: true }, { x: 60, y: 300, echoOnly: true }, { x: 300, y: 400, echoOnly: true }, { x: 300, y: 480, echoOnly: true }],
+    portals: [{ a: [120, 520], b: [300, 520] }] }),
+  build({ name: 'Simple Split', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 300, w: 172, h: 16, seq: [0, 1] }, { x: 188, y: 150, w: 172, h: 16, flip: 2 }],
+    buttons: [{ x: 60, y: 400, echoOnly: true }, { x: 60, y: 300, echoOnly: true }, { x: 300, y: 400, toggle: true, echoOnly: true }],
+    portals: [{ a: [120, 520], b: [300, 520] }] }),
+  build({ name: 'Split Vault', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 300, w: 172, h: 16, seq: [0, 1] }, { x: 188, y: 150, w: 172, h: 16, seq: [2, 3] }],
+    buttons: [{ x: 60, y: 400, echoOnly: true }, { x: 60, y: 300, echoOnly: true }, { x: 300, y: 400, echoOnly: true }, { x: 300, y: 480, echoOnly: true }],
+    portals: [{ a: [120, 520], b: [300, 520] }] }),
+  build({ name: 'Hazard Split', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 300, w: 172, h: 16, seq: [0, 1] }, { x: 188, y: 150, w: 172, h: 16, flip: 2 }],
+    buttons: [{ x: 60, y: 400, echoOnly: true }, { x: 60, y: 300, echoOnly: true }, { x: 300, y: 400, toggle: true, echoOnly: true }],
+    portals: [{ a: [120, 520], b: [300, 520] }],
+    orbs: [O_(60, 350, 25, 220, 0)] }),
+  build({ name: 'Echo Relay', par: 3, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 300, w: 172, h: 16, seq: [0, 1] }, { x: 188, y: 150, w: 172, h: 16, seq: [2, 3] }],
+    buttons: [{ x: 60, y: 400, echoOnly: true }, { x: 60, y: 300, echoOnly: true }, { x: 300, y: 400, echoOnly: true }, { x: 340, y: 480, echoOnly: true }],
+    portals: [{ a: [120, 520], b: [300, 520] }] }),
+  build({ name: 'Mirror Switch', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 300, w: 172, h: 16, flip: 0 }, { x: 188, y: 150, w: 172, h: 16, flip: 1 }],
+    buttons: [{ x: 60, y: 400, toggle: true, echoOnly: true }, { x: 300, y: 400, toggle: true, echoOnly: true }],
+    portals: [{ a: [120, 520], b: [300, 520] }] }),
+  build({ name: 'Labyrinth Final', par: 2, start: [50, 600], exit: [310, 55],
+    walls: [[172, 0, 16, 640]],
+    doors: [{ x: 188, y: 350, w: 172, h: 16, flip: 0 }, { x: 188, y: 250, w: 172, h: 16, seq: [1, 2] }, { x: 188, y: 150, w: 172, h: 16, flip: 3 }],
+    buttons: [{ x: 60, y: 480, toggle: true, echoOnly: true }, { x: 60, y: 400, echoOnly: true }, { x: 300, y: 380, echoOnly: true }, { x: 340, y: 450, toggle: true, echoOnly: true }],
+    portals: [{ a: [120, 520], b: [300, 520] }] }),
+  // ---- World 10: Blackout (pulse, hazards, inverted doors and everything else) ----
+  build({ name: 'Pulse Relay', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16], [0, 150, 110, 16], [250, 150, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, pulse: { p: 180, o: 100 } }, { x: 110, y: 300, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 150, w: 140, h: 16, flip: 2 }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 180, y: 520, echoOnly: true }, { x: 300, y: 520, toggle: true, echoOnly: true }] }),
+  build({ name: 'Orange Clock', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 480, 110, 16], [250, 480, 110, 16], [0, 360, 110, 16], [250, 360, 110, 16]],
+    doors: [{ x: 110, y: 480, w: 140, h: 16, req: [0], inv: true }, { x: 110, y: 360, w: 140, h: 16, flip: 1 }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 300, y: 520, toggle: true, echoOnly: true }] }),
+  build({ name: 'Hazard Run', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, seq: [0, 1] }, { x: 110, y: 300, w: 140, h: 16, flip: 2 }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 180, y: 520, echoOnly: true }, { x: 300, y: 520, toggle: true, echoOnly: true }],
+    orbs: [O_(180, 450, 45, 220, 0)] }),
+  build({ name: 'Double Pulse', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 400, 110, 16], [250, 400, 110, 16], [0, 280, 110, 16], [250, 280, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, pulse: { p: 200, o: 110 } }, { x: 110, y: 400, w: 140, h: 16, pulse: { p: 160, o: 90, off: 60 } }, { x: 110, y: 280, w: 140, h: 16, seq: [0, 1] }],
+    buttons: [{ x: 60, y: 560, echoOnly: true }, { x: 180, y: 560, echoOnly: true }] }),
+  build({ name: 'Reverse Sequence', par: 2, start: [50, 600], exit: [180, 55],
+    walls: [[0, 480, 110, 16], [250, 480, 110, 16], [0, 340, 110, 16], [250, 340, 110, 16]],
+    doors: [{ x: 110, y: 480, w: 140, h: 16, req: [0], inv: true }, { x: 110, y: 340, w: 140, h: 16, seq: [1, 2] }],
+    buttons: [{ x: 60, y: 520, echoOnly: true }, { x: 180, y: 520, echoOnly: true }, { x: 300, y: 520, echoOnly: true }] }),
+  build({ name: 'Switchback Hazard', par: 3, start: [180, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 440, 110, 16], [250, 440, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 440, w: 140, h: 16, flip: 0 }, { x: 110, y: 300, w: 140, h: 16, seq: [1, 2] }],
+    buttons: [{ x: 180, y: 480, toggle: true, echoOnly: true }, { x: 60, y: 380, echoOnly: true }, { x: 300, y: 380, echoOnly: true }],
+    orbs: [O_(240, 420, 30, 220, 0)] }),
+  build({ name: 'Long Night', par: 3, start: [180, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 440, 110, 16], [250, 440, 110, 16], [0, 320, 110, 16], [250, 320, 110, 16], [0, 200, 110, 16], [250, 200, 110, 16], [0, 100, 110, 16], [250, 100, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 440, w: 140, h: 16, flip: 0 },
+      { x: 110, y: 320, w: 140, h: 16, flip: 1 }, { x: 110, y: 200, w: 140, h: 16, seq: [2, 3] }, { x: 110, y: 100, w: 140, h: 16, pulse: { p: 180, o: 100 } }],
+    buttons: [{ x: 180, y: 480, toggle: true, echoOnly: true }, { x: 180, y: 380, toggle: true, echoOnly: true }, { x: 60, y: 380, echoOnly: true }, { x: 300, y: 380, echoOnly: true }] }),
+  build({ name: 'Echo Clock', par: 3, start: [180, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 440, 110, 16], [250, 440, 110, 16], [0, 320, 110, 16], [250, 320, 110, 16], [0, 200, 110, 16], [250, 200, 110, 16], [0, 120, 110, 16], [250, 120, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 440, w: 140, h: 16, flip: 0 },
+      { x: 110, y: 320, w: 140, h: 16, seq: [1, 2] }, { x: 110, y: 200, w: 140, h: 16, flip: 3 }, { x: 110, y: 120, w: 140, h: 16, pulse: { p: 180, o: 100 } }],
+    buttons: [{ x: 180, y: 480, toggle: true, echoOnly: true }, { x: 60, y: 380, echoOnly: true }, { x: 300, y: 380, echoOnly: true }, { x: 180, y: 420, toggle: true, echoOnly: true }] }),
+  build({ name: 'Blackout', par: 2, start: [60, 600], exit: [180, 55],
+    walls: [[0, 450, 110, 16], [250, 450, 110, 16], [0, 300, 110, 16], [250, 300, 110, 16], [0, 150, 110, 16], [250, 150, 110, 16]],
+    doors: [{ x: 110, y: 450, w: 140, h: 16, flip: 0 }, { x: 110, y: 300, w: 140, h: 16, flip: 1 }, { x: 110, y: 150, w: 140, h: 16, seq: [2, 3] }],
+    buttons: [{ x: 60, y: 520, toggle: true, echoOnly: true }, { x: 300, y: 380, toggle: true, echoOnly: true }, { x: 180, y: 520, echoOnly: true }, { x: 180, y: 380, echoOnly: true }],
+    orbs: [O_(180, 450, 45, 220, 0)] }),
+  build({ name: 'Final Blackout', par: 3, start: [180, 600], exit: [180, 55],
+    walls: [[0, 520, 110, 16], [250, 520, 110, 16], [0, 440, 110, 16], [250, 440, 110, 16], [0, 320, 110, 16], [250, 320, 110, 16], [0, 200, 110, 16], [250, 200, 110, 16], [0, 100, 110, 16], [250, 100, 110, 16]],
+    doors: [{ x: 110, y: 520, w: 140, h: 16, flip: 0, flipInv: true }, { x: 110, y: 440, w: 140, h: 16, flip: 0 },
+      { x: 110, y: 320, w: 140, h: 16, flip: 1 }, { x: 110, y: 200, w: 140, h: 16, seq: [2, 3] }, { x: 110, y: 100, w: 140, h: 16, pulse: { p: 180, o: 100 } }],
+    buttons: [{ x: 180, y: 480, toggle: true, echoOnly: true }, { x: 180, y: 380, toggle: true, echoOnly: true }, { x: 60, y: 380, echoOnly: true }, { x: 300, y: 380, echoOnly: true }],
+    orbs: [O_(180, 380, 50, 220, 0), H_(260, 20, 340, 260, 0)] }),
+
 ];
-const WORLDS = 5, PER = 10;
+const WORLDS = 10, PER = 10;
 
 // ================= beginner tutorial =================
 function tipFor() {
@@ -621,13 +955,28 @@ let ptr = null, keys = {}, moveSpeed = 0, tpCool = 0, tpCount = 0;
 let qx = 0, qy = 0, rx = 0, ry = 0;   // previous sim position and the interpolated one we draw
 const LEASH = 22;    // the drag target never gets further than this from the dot, so reversing direction answers at once
 const PSPEED = 520;  // finger-steering top speed (keys stay at SPEED): fast enough that the dot keeps up with a normal drag
-let dOpen = [], bAmt = [], trail = [], flash = 0, winT = 0, clock = 0;
+let dOpen = [], bAmt = [], bLast = [], bCount = [], trail = [], flash = 0, winT = 0, clock = 0;
+let lastOn = [], swState = [], seqProg = [], seqDone = [];
 let tipsOn = true, tipNow = null, noteKey = '', pulseOn = false, lastWin = null;
 let bgLayer = null, grainTile = null;
 const P = [], ripples = [];
 let best = {};
 try { best = JSON.parse(localStorage.getItem('echoloop-best') || '{}'); } catch (e) {}
 try { tipsOn = localStorage.getItem('echoloop-tips') !== '0'; } catch (e) {}
+const LEVEL_GEN = 'order-parity-1';
+const LEVEL_GEN_EXTRA = 'blackout-1';
+try {
+  let changed = false;
+  if (localStorage.getItem('echoloop-gen') !== LEVEL_GEN) {
+    for (let i = 50; i < Math.min(70, LEVELS.length); i++) delete best[i];
+    localStorage.setItem('echoloop-gen', LEVEL_GEN); changed = true;
+  }
+  if (localStorage.getItem('echoloop-gen-extra') !== LEVEL_GEN_EXTRA) {
+    for (let i = 70; i < LEVELS.length; i++) delete best[i];
+    localStorage.setItem('echoloop-gen-extra', LEVEL_GEN_EXTRA); changed = true;
+  }
+  if (changed) localStorage.setItem('echoloop-best', JSON.stringify(best));
+} catch (e) {}
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function orbPos(o, tick) {
@@ -732,6 +1081,12 @@ function load(i) {
 }
 function resetRun() {
   px = L.start[0]; py = L.start[1]; qx = rx = px; qy = ry = py; rec = []; t = 0; state = 'ready'; trail = []; tpCool = 0;
+  bLast = L.buttons.map(() => -1e9);
+  bCount = L.buttons.map(() => 0);
+  lastOn = L.buttons.map(() => false);
+  swState = L.buttons.map(() => false);
+  seqProg = L.doors.map(() => 0);
+  seqDone = L.doors.map(() => false);
   computeState(); updateHud();
 }
 function endRun() {
@@ -770,20 +1125,33 @@ function renderCard() {
   $('oRetry').onclick = () => { SND.tap(); load(li); };
   $('oNext').onclick = () => { SND.tap(); load(last ? 0 : li + 1); };
 }
+function starsOf(i) {
+  const rec = best[i];
+  if (!rec) return 0;
+  if (typeof rec.stars === 'number' && rec.stars > 0) return Math.max(1, Math.min(3, rec.stars));
+  const p = LEVELS[i] ? LEVELS[i].par : 99;
+  return rec.loops <= p ? 3 : rec.loops <= p + 1 ? 2 : 1;
+}
 function mkChip(i, cls) {
-  const b = document.createElement('button');
+  const b = document.createElement('button'), st = starsOf(i);
   b.className = 'chip' + (i === li ? ' on' : '') + (best[i] ? ' done' : '') + (cls ? ' ' + cls : '');
-  b.textContent = i + 1; b.onclick = () => { SND.unlock(); SND.tap(); load(i); };
+  b.innerHTML = `<span class="num">${i + 1}</span><span class="stars">${st ? '★'.repeat(st) : ''}</span>`;
+  b.setAttribute('aria-label', `${i + 1} · ${st}★`);
+  b.onclick = () => { SND.unlock(); SND.tap(); load(i); };
   return b;
 }
-function buildChips() { $('lvl').textContent = (li + 1) + '/' + LEVELS.length; }
+function buildChips() {
+  const st = starsOf(li);
+  $('lvl').textContent = (li + 1) + '/' + LEVELS.length + (st ? ' ' + '★'.repeat(st) : '');
+}
 function openMenu() {
   $('mTitle').textContent = tr('levels');
   const body = $('mBody'); body.innerHTML = '';
   for (let w = 0; w < WORLDS; w++) {
-    const done = Object.keys(best).filter(k => worldOf(+k) === w).length;
+    let done = 0, starTotal = 0;
+    for (let i = w * PER; i < (w + 1) * PER; i++) if (best[i]) { done++; starTotal += starsOf(i); }
     const h = document.createElement('div'); h.className = 'wtitle';
-    h.innerHTML = `<b>${w + 1} &middot; ${tr('world.' + w)}</b><span>${done}/${PER}</span>`; body.appendChild(h);
+    h.innerHTML = `<b>${w + 1} &middot; ${tr('world.' + w)}</b><span>${starTotal}★ &middot; ${done}/${PER}</span>`; body.appendChild(h);
     const g = document.createElement('div'); g.className = 'grid';
     for (let i = w * PER; i < (w + 1) * PER; i++) g.appendChild(mkChip(i));
     body.appendChild(g);
@@ -794,7 +1162,7 @@ function openMenu() {
 function closeMenu() { $('menu').classList.remove('show'); }
 let statsText = '';
 function updateHud() {
-  statsText = `${li + 1}/${LEVELS.length} \u00B7 ${tr('loop')} ${ghosts.length + 1} \u00B7 ${tr('par')} ${L.par}` + (best[li] ? ` \u00B7 ${tr('best')} ${best[li].loops}` : '');
+  statsText = (L.name ? L.name + ' \u00B7 ' : '') + `${li + 1}/${LEVELS.length} \u00B7 ${tr('loop')} ${ghosts.length + 1} \u00B7 ${tr('par')} ${L.par}` + (best[li] ? ` \u00B7 ${tr('best')} ${best[li].loops}` : '');
 }
 // the note bar above the board: coaching tip while tips are on, otherwise the level's one-line hint
 let noteMode = '';
@@ -809,7 +1177,8 @@ function placeNote() {
 function refreshNote(force) {
   if (force) placeNote();
   const tip = tipsOn ? tipFor() : null; tipNow = tip;
-  const key = tip ? tip.k : (li < PER ? 'hint.' + li : 'hint.w' + worldOf(li));
+  const hk = 'hint.' + li;
+  const key = tip ? tip.k : (hasTr(hk) ? hk : 'hint.w' + worldOf(li));
   if (key !== noteKey || force) {
     noteKey = key; $('noteText').textContent = tr(key); if (noteMode === 'dock') $('note').classList.toggle('tip', !!tip);
   }
@@ -829,17 +1198,59 @@ function applyLang() {
 }
 
 // ================= simulation (fixed 60Hz, deterministic) =================
-function doorIsOpen(d) {
+function doorIsOpen(d, i) {
+  // a parity door follows its switch; a sequence door latches open when the order is complete
+  if (d.flip !== undefined) return !!swState[d.flip] !== !!d.flipInv;
+  if (d.seq) return !!seqDone[i];
   if (d.pulse) return ((t + (d.pulse.off || 0)) % d.pulse.p) < d.pulse.o;
   const all = d.req.every(i => pressed[i]);
-  return d.inv ? !all : all;
+  if (d.inv) return !all;
+  // neg plates are interlocks: they must stay free for this door to open
+  return all && (!d.neg || d.neg.every(i => !pressed[i]));
+}
+function countAt(b, list) {
+  let n = 0;
+  for (const p of list) if (Math.hypot(p[0] - b.x, p[1] - b.y) < BR + 4) n++;
+  return n;
 }
 function computeState() {
   const pos = [[px, py]];
   if (t < RUN) for (const g of ghosts) pos.push(g[t]);
   const prevP = pressed.slice(), prevO = open.slice();
-  pressed = L.buttons.map(b => pos.some(p => Math.hypot(p[0] - b.x, p[1] - b.y) < BR + 4));
-  open = L.doors.map(doorIsOpen);
+  const rawOn = [];
+  pressed = L.buttons.map((b, i) => {
+    // echoOnly plates ignore the player, weight plates count bodies, hold plates keep a short fuse
+    const list = b.echoOnly ? pos.slice(1) : pos;
+    const n = countAt(b, list);
+    bCount[i] = n;
+    const on = n >= (b.need || 1);
+    rawOn[i] = on;
+    if (!b.hold) return on;
+    if (on) { bLast[i] = t; return true; }
+    return t - bLast[i] < b.hold;
+  });
+  // rising edges are the real language of the level: switches flip, sequences advance
+  const events = [];
+  L.buttons.forEach((b, i) => {
+    if (rawOn[i] && !lastOn[i]) {
+      events.push(i);
+      if (b.toggle) swState[i] = !swState[i];
+    }
+    lastOn[i] = rawOn[i];
+  });
+  if (events.length) L.doors.forEach((d, di) => {
+    if (!d.seq || seqDone[di]) return;
+    for (const i of events) {
+      if (seqDone[di]) break;
+      const step = d.seq[seqProg[di]];
+      if (i === step) {
+        seqProg[di]++;
+        if (seqProg[di] >= d.seq.length) { seqProg[di] = d.seq.length; seqDone[di] = true; }
+      } else if (i === d.seq[0]) seqProg[di] = 1;
+      else if (d.seq.includes(i)) seqProg[di] = 0;
+    }
+  });
+  open = L.doors.map((d, i) => doorIsOpen(d, i));
   if (state === 'running') {
     pressed.forEach((p, i) => { if (p !== !!prevP[i]) onButton(i, p); });
     open.forEach((o, i) => { if (o !== !!prevO[i] && !L.doors[i].pulse) onDoor(i, o); });
@@ -1062,10 +1473,10 @@ function drawPortals() {
 function drawDoors() {
   L.doors.forEach((d, i) => {
     const o = dOpen[i] || 0, cy = d.y + d.h / 2, cx = d.x + d.w / 2, vert = d.h > d.w;
-    const kind = d.pulse ? 'p' : d.inv ? 'i' : 'n';
+    const kind = d.pulse ? 'p' : d.flip !== undefined ? 'f' : d.seq ? 's' : d.inv ? 'i' : 'n';
     const hh = d.h * (vert ? 1 : 1 - .72 * o), ww = d.w * (vert ? 1 - .72 * o : 1), x0 = cx - ww / 2, y0 = cy - hh / 2;
     ctx.globalAlpha = 1 - .88 * o;
-    ctx.fillStyle = kind === 'p' ? GRN : kind === 'i' ? ORG : YEL; ctx.fillRect(x0, y0, ww, hh);
+    ctx.fillStyle = kind === 'p' ? GRN : kind === 'f' ? TH.cyan : kind === 's' ? TH.pur : kind === 'i' ? ORG : YEL; ctx.fillRect(x0, y0, ww, hh);
     if (TH.hatch) ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(hatchFor(d), x0, y0, ww, hh);
     ctx.globalCompositeOperation = MODE;
@@ -1081,13 +1492,46 @@ function drawDoors() {
       ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillStyle = GRN; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 7, -Math.PI / 2, -Math.PI / 2 + f * 6.283); ctx.closePath(); ctx.fill();
       const a = -Math.PI / 2 + ph * 6.283; ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8); ctx.stroke();
+    } else if (d.flip !== undefined) {
+      // a lever shows the door's parity; every visit to its switch flips it
+      const on = !!open[i];
+      ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = TH.cyan; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + (on ? 6 : -6), cy - 6); ctx.stroke();
+      ctx.fillStyle = on ? TH.cyan : PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(cx + (on ? 6 : -6), cy - 6, 2.4, 0, 7); ctx.fill(); ctx.stroke();
+    } else if (d.seq) {
+      // ordered dots, with a chevron between each step; filled dots are already satisfied
+      const n = d.seq.length;
+      d.seq.forEach((bi, k) => {
+        const px_ = vert ? cx : cx + (k - (n - 1) / 2) * 24, py_ = vert ? cy + (k - (n - 1) / 2) * 16 : cy;
+        const done = k < seqProg[i] || seqDone[i], r = done ? 5.5 : 4.2;
+        ctx.fillStyle = done ? BTN_COL[bi] : PAPER; ctx.strokeStyle = BTN_COL[bi]; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(px_, py_, r, 0, 7); ctx.fill(); ctx.stroke();
+        if (k < n - 1) {
+          const ax = vert ? px_ : px_ + 12, ay = vert ? py_ + 8 : py_;
+          ctx.strokeStyle = INK; ctx.lineWidth = 1.7; ctx.beginPath();
+          if (vert) { ctx.moveTo(ax - 3, ay - 4); ctx.lineTo(ax, ay); ctx.lineTo(ax + 3, ay - 4); }
+          else { ctx.moveTo(ax - 4, ay - 3); ctx.lineTo(ax, ay); ctx.lineTo(ax - 4, ay + 3); }
+          ctx.stroke();
+        }
+      });
     } else {
-      const n = d.req.length;
-      d.req.forEach((bi, k) => {
+      const reqN = d.req.length, negN = d.neg ? d.neg.length : 0, n = reqN + negN;
+      const slots = [];
+      d.req.forEach((bi, k) => slots.push({ bi, k, neg: false }));
+      (d.neg || []).forEach((bi, k) => slots.push({ bi, k: reqN + k, neg: true }));
+      slots.forEach(({ bi, k, neg }) => {
         const px_ = vert ? cx : cx + (k - (n - 1) / 2) * 22, py_ = vert ? cy + (k - (n - 1) / 2) * 14 : cy, lit = pressed[bi], r = lit ? 5.5 : 4.2;
-        ctx.fillStyle = BTN_COL[bi]; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath();
         if (kind === 'i') ctx.rect(px_ - r, py_ - r, r * 2, r * 2); else ctx.arc(px_, py_, r, 0, 7);
-        ctx.fill(); ctx.stroke();
+        if (neg) {
+          ctx.fillStyle = PAPER; ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = BTN_COL[bi]; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(px_, py_, r + 2, 0, 7); ctx.stroke();
+          ctx.strokeStyle = INK; ctx.lineWidth = 1.7; ctx.beginPath();
+          ctx.moveTo(px_ - 3, py_ - 3); ctx.lineTo(px_ + 3, py_ + 3); ctx.moveTo(px_ + 3, py_ - 3); ctx.lineTo(px_ - 3, py_ + 3); ctx.stroke();
+        } else {
+          ctx.fillStyle = BTN_COL[bi]; ctx.fill(); ctx.stroke();
+        }
       });
     }
     ctx.globalCompositeOperation = MODE;
@@ -1120,13 +1564,56 @@ function draw() {
 
   drawPortals();
 
-  // buttons: ink wells that fill when pressed
+  // buttons: ink wells that fill when pressed; dotted wells listen only to echoes,
+  // fuse wells keep a short burn, and pips show how many bodies a weight plate needs
   L.buttons.forEach((b, i) => {
-    const c = BTN_COL[i], a = bAmt[i] || 0;
+    const c = BTN_COL[i], a = bAmt[i] || 0, need = b.need || 1, cnt = bCount[i] || 0;
     ctx.fillStyle = c; ctx.globalAlpha = .16 + a * .62; ctx.beginPath(); ctx.arc(b.x + 2, b.y - 2, BR - 1, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x + 2, b.y - 2, BR, 0, 7); ctx.stroke();
     ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, 7); ctx.stroke();
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(b.x, b.y, 3 + a * 5, 0, 7); ctx.fill();
+    if (b.echoOnly) {
+      // a dotted orbit: only an echo can hold this one
+      ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.arc(b.x, b.y, BR + 6, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (b.hold) {
+      const rem = pressed[i] ? clamp(1 - (t - bLast[i]) / b.hold, 0, 1) : 0;
+      ctx.strokeStyle = INK; ctx.globalAlpha = .22; ctx.lineWidth = 1.4; ctx.setLineDash([2, 5]);
+      ctx.beginPath(); ctx.arc(b.x, b.y, BR + 6, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      if (rem > 0) {
+        ctx.strokeStyle = c; ctx.lineWidth = 2.6; ctx.beginPath();
+        ctx.arc(b.x, b.y, BR + 6, -Math.PI / 2, -Math.PI / 2 + 6.283 * rem); ctx.stroke();
+      }
+      // a small spark marks a fuse plate even when cold
+      ctx.fillStyle = c; star(b.x + 14, b.y - 14, 3.6, 1.3, 4, -clock * .6); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+    }
+    if (b.toggle) {
+      // a lever switch: each visit flips its linked door's parity
+      const on = !!swState[i];
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, 7); ctx.stroke();
+      ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + (on ? 5 : -5), b.y - 5); ctx.stroke();
+      ctx.fillStyle = on ? c : PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(b.x + (on ? 5 : -5), b.y - 5, 2.4, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.globalCompositeOperation = MODE;
+    } else if (need > 1) {
+      // one pip per required body; filled pips show who is already standing there
+      ctx.globalCompositeOperation = 'source-over';
+      const gap = 7.5, py_ = b.y + 7;
+      for (let k = 0; k < need; k++) {
+        const px_ = b.x + (k - (need - 1) / 2) * gap;
+        ctx.fillStyle = k < cnt ? c : PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(px_, py_, 2.6, 0, 7); ctx.fill(); ctx.stroke();
+      }
+      ctx.globalCompositeOperation = MODE;
+    } else if (b.echoOnly) {
+      // two offset dots instead of one ink centre
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(b.x - 3, b.y + 2, 2.8 + a * 2.6, 0, 7); ctx.fill();
+      ctx.strokeStyle = c; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(b.x + 3, b.y - 2, 3.4 + a * 2.2, 0, 7); ctx.stroke();
+    } else {
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(b.x, b.y, 3 + a * 5, 0, 7); ctx.fill();
+    }
   });
 
   drawDoors();
@@ -1209,7 +1696,9 @@ function draw() {
 
   // paper grain over everything, plus a pink wash when you hit a star
   ctx.globalCompositeOperation = MODE;
-  ctx.globalCompositeOperation = 'source-over'; ctx.textAlign = 'left'; ctx.font = '500 10.5px "IBM Plex Mono",ui-monospace,monospace';
+  ctx.globalCompositeOperation = 'source-over'; ctx.textAlign = 'left';
+  let sfs = 10.5; ctx.font = `500 ${sfs}px "IBM Plex Mono",ui-monospace,monospace`;
+  while (sfs > 7.5 && ctx.measureText(statsText).width > 314) { sfs -= .5; ctx.font = `500 ${sfs}px "IBM Plex Mono",ui-monospace,monospace`; }
   ctx.globalAlpha = .6; ctx.fillStyle = INK; ctx.fillText(statsText, 28, H - 10); ctx.globalAlpha = 1; ctx.globalCompositeOperation = MODE;
   if (flash > 0) { ctx.fillStyle = PINK; ctx.globalAlpha = flash * .3; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   ctx.globalCompositeOperation = 'source-over';

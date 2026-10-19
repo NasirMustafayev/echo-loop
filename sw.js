@@ -1,6 +1,6 @@
 // Offline support: always try the network first (so updates show up immediately),
 // fall back to the cached copy when there is no connection.
-const CACHE = 'echoloop-v9';
+const CACHE = 'echoloop-v14';
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/maskable-512.png", "fonts/IBMPlexMono-400-cyrillic.woff2", "fonts/IBMPlexMono-400-latin-ext.woff2", "fonts/IBMPlexMono-400-latin.woff2", "fonts/IBMPlexMono-500-cyrillic.woff2", "fonts/IBMPlexMono-500-latin-ext.woff2", "fonts/IBMPlexMono-500-latin.woff2", "fonts/IBMPlexMono-600-cyrillic.woff2", "fonts/IBMPlexMono-600-latin-ext.woff2", "fonts/IBMPlexMono-600-latin.woff2", "fonts/Unbounded-500-900-cyrillic.woff2", "fonts/Unbounded-500-900-latin-ext.woff2", "fonts/Unbounded-500-900-latin.woff2", "fonts/fonts.css"];
 
 self.addEventListener('install', e => {
