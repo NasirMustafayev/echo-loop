@@ -1,4 +1,5 @@
 {
+  "id": "/echo-loop/index.html",
   "name": "Echo Loop",
   "short_name": "Echo Loop",
   "description": "Cooperate with your own echoes. A calm, riso-print puzzle game.",
@@ -30,5 +31,10 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    { "src": "docs/screenshots/01-first-level.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Level 1" },
+    { "src": "docs/screenshots/02-two-echoes.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Two echoes holding a door" },
+    { "src": "docs/screenshots/04-portals.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Portals" }
   ]
 }
