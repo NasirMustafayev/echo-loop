@@ -67,4 +67,4 @@ Built with Claude Code assistance.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Copyright (c) 2026 Nasir Mustafayev. All rights reserved. No license is granted to copy, modify, redistribute or reuse the code, levels, artwork or other original content in this repository. The bundled fonts keep their own license (SIL OFL 1.1, see above).

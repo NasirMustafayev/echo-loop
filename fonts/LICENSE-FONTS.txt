@@ -11,8 +11,8 @@ The copyright lines below are taken from the name tables of the font files.
   Unbounded       Copyright 2022 The Unbounded Project Authors
                   (https://github.com/googlefonts/unbounded)
 
-The OFL applies to these font files only. The rest of the repository is MIT
-licensed, see ../LICENSE.
+The OFL applies to these font files only. It does not apply to the rest of
+the repository.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
