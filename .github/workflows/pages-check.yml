@@ -1,0 +1,29 @@
+name: pages-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Required files and offline cache list
+        run: |
+          node - <<'JS'
+          const fs = require('fs');
+          const fail = m => { console.error('FAIL: ' + m); process.exitCode = 1; };
+          for (const f of ['index.html', 'sw.js']) if (!fs.existsSync(f)) fail(f + ' is missing');
+          if (fs.existsSync('sw.js')) {
+            const m = fs.readFileSync('sw.js', 'utf8').match(/const ASSETS = (\[[\s\S]*?\]);/);
+            if (!m) fail('could not find the ASSETS array in sw.js');
+            else for (const a of JSON.parse(m[1])) {
+              // "./" is the site root; it is served by index.html
+              const path = a === './' ? 'index.html' : a;
+              if (!fs.existsSync(path)) fail('sw.js ASSETS lists a missing file: ' + a);
+            }
+          }
+          if (!process.exitCode) console.log('index.html, sw.js and every ASSETS entry exist');
+          JS
